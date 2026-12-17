@@ -4,3 +4,5 @@ spring:
     url: jdbc:postgresql://localhost:5433/charges
     username: charges
     password: charges
+  flyway:
+    locations: classpath:db/migration,classpath:db/local
