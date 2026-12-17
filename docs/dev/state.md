@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.1 (foundation) on branch `chore/foundation`: the Spring Boot skeleton, the first migration, JSON logs and CI. Plan: [`../stages/1.1-foundation/technical.md`](../stages/1.1-foundation/technical.md).
+Stage 1.1 (foundation) on branch `chore/foundation`, pushed with its pull request into `develop` open and not merged: the Spring Boot skeleton, the first migration, JSON logs and CI. Plan: [`../stages/1.1-foundation/technical.md`](../stages/1.1-foundation/technical.md).
 
 <!-- When something is in flight: the branch, the Stage, the tier, and what becomes true when it
      merges. When something merged since the last update: "Merged into <integration> on <date>
