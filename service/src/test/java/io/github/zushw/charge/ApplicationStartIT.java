@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresContainer.class)
+@Import(Containers.class)
 class ApplicationStartIT {
 
     @Autowired

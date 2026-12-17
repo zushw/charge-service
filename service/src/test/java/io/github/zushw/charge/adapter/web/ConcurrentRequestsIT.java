@@ -3,7 +3,7 @@ package io.github.zushw.charge.adapter.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import io.github.zushw.charge.PostgresContainer;
+import io.github.zushw.charge.Containers;
 import io.github.zushw.charge.TestClients;
 import io.github.zushw.charge.application.Charges;
 import io.github.zushw.charge.application.Transactions;
@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresContainer.class)
+@Import(Containers.class)
 class ConcurrentRequestsIT {
 
     @Autowired

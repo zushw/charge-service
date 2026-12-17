@@ -6,9 +6,14 @@ services:
       POSTGRES_USER: charges
       POSTGRES_PASSWORD: charges
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:5435:5432"
     mem_limit: 256m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U charges -d charges"]
       interval: 5s
       retries: 10
+  kafka:
+    image: apache/kafka-native:4.1.0
+    ports:
+      - "127.0.0.1:9092:9092"
+    mem_limit: 768m

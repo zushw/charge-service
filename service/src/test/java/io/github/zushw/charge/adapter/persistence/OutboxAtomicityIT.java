@@ -3,7 +3,7 @@ package io.github.zushw.charge.adapter.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.zushw.charge.PostgresContainer;
+import io.github.zushw.charge.Containers;
 import io.github.zushw.charge.TestClients;
 import io.github.zushw.charge.application.ChargeCreated;
 import io.github.zushw.charge.application.ChargeService;
@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SpringBootTest
-@Import(PostgresContainer.class)
+@Import(Containers.class)
 class OutboxAtomicityIT {
 
     @Autowired
