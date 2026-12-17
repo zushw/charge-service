@@ -8,6 +8,8 @@ import io.github.zushw.charge.application.ChargeService;
 import io.github.zushw.charge.application.Charges;
 import io.github.zushw.charge.application.ParkedCharges;
 import io.github.zushw.charge.application.PaymentProvider;
+import io.github.zushw.charge.application.Replays;
+import io.github.zushw.charge.application.RequeueStuck;
 import io.github.zushw.charge.domain.Charge;
 import io.github.zushw.charge.domain.ChargeStatus;
 import io.github.zushw.charge.domain.Money;
@@ -15,6 +17,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
@@ -43,6 +46,9 @@ class RetriesIT {
     static class FailingForSome {
 
         static final Map<UUID, Integer> FAILURES = new ConcurrentHashMap<>();
+        static final Map<UUID, Integer> CHARGES = new ConcurrentHashMap<>();
+        /** Charges of the poisoned amount work again once their cause is "fixed". */
+        static final Set<UUID> FIXED = ConcurrentHashMap.newKeySet();
 
         @Bean
         @Primary
@@ -52,7 +58,7 @@ class RetriesIT {
                 public Optional<Answer> find(UUID code) {
                     var amount = jdbc.sql("select amount::numeric(19,2)::text from charge where id = ?")
                             .param(code).query(String.class).single();
-                    if (amount.equals(POISON)) {
+                    if (amount.equals(POISON) && !FIXED.contains(code)) {
                         FAILURES.merge(code, 1, Integer::sum);
                         throw new ClassCastException("this one never works");
                     }
@@ -61,6 +67,7 @@ class RetriesIT {
 
                 @Override
                 public Answer charge(UUID code, Money money) {
+                    CHARGES.merge(code, 1, Integer::sum);
                     return new Answer(true, "p-" + code, null);
                 }
             };
@@ -96,6 +103,37 @@ class RetriesIT {
         assertThat(status(bad)).isEqualTo(ChargeStatus.PROCESSING);
         assertThat(parked.list(100)).filteredOn(p -> p.chargeId().equals(bad)).singleElement()
                 .satisfies(p -> assertThat(p.reason()).contains("ClassCastException", "this one never works"));
+    }
+
+    @Autowired
+    Replays replays;
+
+    @Autowired
+    RequeueStuck requeue;
+
+    @Test
+    void chargesAReplayedChargeOnce() {
+        var id = create(POISON);
+        await(() -> isParked(id));
+
+        FailingForSome.FIXED.add(id);
+        assertThat(replays.replay(id)).isTrue();
+
+        await(() -> status(id) == ChargeStatus.SUCCEEDED);
+        assertThat(FailingForSome.CHARGES.get(id)).isOne();
+    }
+
+    @Test
+    void finishesAChargeWhoseMessageIsGone() {
+        var client = TestClients.create(jdbc, UUID.randomUUID().toString());
+        var id = UUID.randomUUID();
+        charges.insert(new Charge(id, client, Money.of("4.00", "BRL"), null, ChargeStatus.PENDING,
+                Instant.now().minus(Duration.ofHours(1))), "key", "a".repeat(64));
+
+        requeue.requeue();
+
+        await(() -> status(id) == ChargeStatus.SUCCEEDED);
+        assertThat(FailingForSome.CHARGES.get(id)).isOne();
     }
 
     @Test
