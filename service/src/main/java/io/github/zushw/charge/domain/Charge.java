@@ -13,7 +13,9 @@ public record Charge(
             if (description.codePointCount(0, description.length()) > MAX_DESCRIPTION) {
                 throw new InvalidChargeException("description has more than " + MAX_DESCRIPTION + " characters");
             }
-            if (description.indexOf('\0') >= 0) {
+            // NUL cannot be stored, and half of a surrogate pair would come back as another character.
+            if (description.indexOf('\0') >= 0
+                    || description.codePoints().anyMatch(c -> Character.getType(c) == Character.SURROGATE)) {
                 throw new InvalidChargeException("description has a character that cannot be stored");
             }
         }
