@@ -31,6 +31,8 @@ spring:
         default.api.timeout.ms: 3000
 
 charge:
+  operator:
+    api-key: ${OPERATOR_API_KEY}
   provider:
     url: ${PROVIDER_URL}
     timeout: 2s
