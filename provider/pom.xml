@@ -32,6 +32,8 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <executions>
                     <execution>
+                        <!-- The parent's own execution, reconfigured; without the id it would run too. -->
+                        <id>repackage</id>
                         <goals>
                             <goal>repackage</goal>
                         </goals>
