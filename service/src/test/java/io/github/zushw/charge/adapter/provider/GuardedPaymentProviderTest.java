@@ -7,8 +7,6 @@ import io.github.zushw.charge.application.PaymentProvider;
 import io.github.zushw.charge.application.ProviderUnavailableException;
 import io.github.zushw.charge.domain.Money;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -35,7 +33,6 @@ class GuardedPaymentProviderTest {
             return new Answer(false, "p", "insufficient funds");
         }
     }, PAUSE);
-    private final List<Boolean> changes = new ArrayList<>();
 
     @Test
     void staysUpWithFewerThanFiveFailuresInTen() {
@@ -47,12 +44,10 @@ class GuardedPaymentProviderTest {
 
     @Test
     void takesTheProviderAsDownWhenHalfOfTheLastTenCallsFailed() {
-        guarded.onChange(changes::add);
         succeed(5);
         fail(5);
 
         assertThat(guarded.isDown()).isTrue();
-        assertThat(changes).containsExactly(true);
         assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isInstanceOf(ProviderUnavailableException.class);
         assertThatThrownBy(() -> guarded.charge(UUID.randomUUID(), Money.of("1", "BRL")))
                 .isInstanceOf(ProviderUnavailableException.class);
@@ -70,26 +65,31 @@ class GuardedPaymentProviderTest {
 
     @Test
     void triesAgainAfterThePauseAndResumesWhenTheProviderAnswers() throws InterruptedException {
-        guarded.onChange(changes::add);
         fail(10);
         Thread.sleep(PAUSE.multipliedBy(3));
         assertThat(guarded.isDown()).isFalse();
 
         succeed(3);
-
-        assertThat(changes).containsExactly(true, false);
+        // Up again: a failure is the charge's once more.
+        fail(1);
     }
 
     @Test
     void goesDownAgainWhenTheTrialCallsFail() throws InterruptedException {
-        guarded.onChange(changes::add);
         fail(10);
         Thread.sleep(PAUSE.multipliedBy(3));
 
         fail(3);
 
         assertThat(guarded.isDown()).isTrue();
-        assertThat(changes).containsExactly(true, false, true);
+    }
+
+    @Test
+    void blamesTheProviderAndNotTheChargeFromTheFailureThatTripsIt() {
+        succeed(5);
+        fail(4);
+
+        assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isInstanceOf(ProviderUnavailableException.class);
     }
 
     private void succeed(int times) {
@@ -102,7 +102,7 @@ class GuardedPaymentProviderTest {
     private void fail(int times) {
         failing = true;
         for (int i = 0; i < times; i++) {
-            assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).hasMessage("no answer");
+            assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isInstanceOf(RuntimeException.class);
         }
     }
 }

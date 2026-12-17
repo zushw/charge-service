@@ -11,7 +11,6 @@ import io.github.zushw.charge.domain.Money;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -59,24 +58,18 @@ class GuardedPaymentProvider implements PaymentProvider, ProviderHealth {
         return breaker.getState() == CircuitBreaker.State.OPEN;
     }
 
-    @Override
-    public void onChange(Consumer<Boolean> down) {
-        breaker.getEventPublisher().onStateTransition(event -> {
-            var transition = event.getStateTransition();
-            boolean before = transition.getFromState() == CircuitBreaker.State.OPEN;
-            boolean now = transition.getToState() == CircuitBreaker.State.OPEN;
-            // Closing after the trial calls changes nothing for whoever only asks whether to call.
-            if (before != now) {
-                down.accept(now);
-            }
-        });
-    }
-
     private <T> T guarded(Supplier<T> call) {
         try {
             return breaker.executeSupplier(call);
         } catch (CallNotPermittedException e) {
             throw new ProviderUnavailableException(e);
+        } catch (RuntimeException e) {
+            // The failure that trips the count, or a failed trial call, is the provider's and not
+            // the charge's: it must not spend one of the charge's attempts.
+            if (breaker.getState() != CircuitBreaker.State.CLOSED) {
+                throw new ProviderUnavailableException(e);
+            }
+            throw e;
         }
     }
 }

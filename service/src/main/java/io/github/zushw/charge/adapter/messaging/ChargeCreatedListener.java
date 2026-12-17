@@ -2,6 +2,7 @@ package io.github.zushw.charge.adapter.messaging;
 
 import io.github.zushw.charge.application.ParkedCharges;
 import io.github.zushw.charge.application.ProcessCharge;
+import io.github.zushw.charge.application.ProviderUnavailableException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.UUID;
@@ -34,6 +35,9 @@ class ChargeCreatedListener {
         var chargeId = chargeId(payload);
         try {
             processing.process(chargeId);
+        } catch (ProviderUnavailableException e) {
+            // No line for each one: the change to down is what gets logged.
+            throw e;
         } catch (RuntimeException e) {
             // The retries themselves are silent; this is what says a charge is waiting, and why.
             LOG.warn("charge {} was not processed; it will be tried again or parked", chargeId, e);

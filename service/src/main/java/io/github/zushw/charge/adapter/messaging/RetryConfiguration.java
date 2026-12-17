@@ -1,5 +1,6 @@
 package io.github.zushw.charge.adapter.messaging;
 
+import io.github.zushw.charge.application.ProviderUnavailableException;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import org.springframework.kafka.retrytopic.RetryTopicConfigurationSupport;
 import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
 import org.springframework.util.backoff.BackOff;
 import org.springframework.util.backoff.BackOffExecution;
+import org.springframework.util.backoff.FixedBackOff;
 
 /**
  * A message that fails moves to a retry topic of its own wait, so it holds nothing behind it. After
@@ -40,6 +42,16 @@ class RetryConfiguration extends RetryTopicConfigurationSupport {
     protected void manageNonBlockingFatalExceptions(List<Class<? extends Throwable>> fatal) {
         fatal.clear();
         fatal.add(UnreadableMessageException.class);
+    }
+
+    /**
+     * While the provider is down a message is redelivered where it is, every second and without end:
+     * it moves to no retry topic, so no attempt is spent, and nothing behind it is read.
+     */
+    @Override
+    protected void configureBlockingRetries(BlockingRetriesConfigurer blocking) {
+        blocking.retryOn(ProviderUnavailableException.class)
+                .backOff(new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS));
     }
 
     private static BackOff inSequence(List<Duration> waits) {
