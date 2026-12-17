@@ -34,7 +34,8 @@ class JdbcOutbox implements Outbox {
                 select event_id, charge_id, payload from outbox
                 where published_at is null
                 order by attempts, seq
-                limit ?""")
+                limit ?
+                for update skip locked""")
                 .param(limit)
                 .query((row, n) -> new Pending(row.getObject("event_id", UUID.class),
                         row.getObject("charge_id", UUID.class), row.getString("payload")))
