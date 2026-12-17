@@ -33,6 +33,6 @@ Programs holding an API key of their own.
 
 ## 4. What it is not, yet
 
-No charge is processed: it is announced on Kafka, and there is no provider, retry or metric yet.
+The provider is fake. There are no growing waits, dead letters or metrics yet.
 
 ## 5. Questions to the owner

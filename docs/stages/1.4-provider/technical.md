@@ -9,19 +9,19 @@ to a provider that fails on purpose, and the provider takes its money at most on
 
 | # | Task | Status | Commit |
 |---|---|---|---|
-| 1 | the fake provider as its own program | pending | — |
-| 2 | the provider fails on purpose | pending | — |
-| 3 | charge statuses and their transitions | pending | — |
-| 4 | provider client, checked against the fake | pending | — |
-| 5 | processing use case | pending | — |
-| 6 | Kafka consumer | pending | — |
-| 7 | failure scenarios end to end | pending | — |
-| 8 | compose, settings and README | pending | — |
-| 9 | audit and documentation closing | pending | — |
+| 1 | the fake provider as its own program | done | e81d4a3 |
+| 2 | the provider fails on purpose | done | 6b49839 |
+| 3 | charge statuses and their transitions | done | 64bdeb0 |
+| 4 | provider client, checked against the fake | done | 8231427, 06929bf |
+| 5 | processing use case | done | 7f0f09f |
+| 6 | Kafka consumer | done | 7ba4fc5 |
+| 7 | failure scenarios end to end | done | 1b0e6ad |
+| 8 | compose, settings and README | done | 53bea76 |
+| 9 | audit and documentation closing | done | — |
 
 **Decisions closed after approval:** —
-**`[deviation]` / `[finding]` accumulated:** —
-**Waiting on the human:** —
+**`[deviation]` / `[finding]` accumulated:** see Post-execution.
+**Waiting on the human:** permission to push and open the pull request.
 
 ## Problem
 
@@ -58,12 +58,12 @@ Proposed here, locked by the approval of this plan:
 
 ## Acceptance criteria
 
-- [ ] An announced charge ends `SUCCEEDED` or `FAILED` — tasks 5, 6
-- [ ] The same message twice charges once — tasks 5, 7
-- [ ] An answer lost after charging charges once and ends `SUCCEEDED` — task 7
-- [ ] With the provider down the charge stays `PROCESSING` and ends when it returns — task 7
-- [ ] A service that dies between the call and the save charges once — task 7
-- [ ] A change in what the provider answers fails a test — task 4
+- [x] An announced charge ends `SUCCEEDED` or `FAILED` — tasks 5, 6
+- [x] The same message twice charges once — tasks 5, 7
+- [x] An answer lost after charging charges once and ends `SUCCEEDED` — task 7
+- [x] With the provider down the charge stays `PROCESSING` and ends when it returns — task 7
+- [x] A service that dies between the call and the save charges once — task 7
+- [x] A change in what the provider answers fails a test — task 4
 
 ## Audit pre-flight
 
@@ -104,3 +104,17 @@ roadmap.
   process, on a random port.
 
 ## Post-execution
+
+- `[decision]` the fake provider uses the JDK's HTTP server, not Spring, so the service's tests can
+  run it in their own process without a second application on the classpath.
+- `[decision]` an announced charge that does not exist is logged as an error and not tried again.
+- `[deviation]` the audit found that endless retries left nothing in the log and that Spring would
+  give some exception types one attempt only; both fixed with their cases.
+- `[deviation]` the end-to-end duplicate, lost-answer and provider-down cases passed once the
+  consumer existed; removing the question before the charge turned the lost-answer and crash ones red.
+- `[decision]` run for real on 2026-12-17 with failures on: thirty charges ended 25 approved and 5
+  declined, each with its own provider reference.
+- `[deviation]` the audit ran in this session only; no clean-context review.
+- `[finding]` a message that can never be processed (unreadable) holds its partition → Stage 1.5.
+- `[finding]` a charge left `PROCESSING` whose message is gone is found by nothing → Stage 1.5.
+- `[finding]` with the provider down the log gets one warning with a stack trace a second → Stage 1.5.

@@ -1,6 +1,6 @@
 ---
 tags: [area]
-last_verified_commit: a9d863e
+last_verified_commit: 2d3b1fd
 ---
 
 # Charges
@@ -24,4 +24,12 @@ each to `charge.created` keyed by charge id and marks it. A failure records the 
 attempt and ends the round; untried rows go first on the next one. `KafkaEventSender` declares the
 topic (3 partitions) before its first send, also when Kafka was away at start.
 
-Every charge is `PENDING`: nothing processes it yet.
+## Processing
+
+`ChargeCreatedListener` hands each message to `ProcessCharge`, which leaves a final charge alone,
+saves `PROCESSING`, asks the provider for the code (the charge id), asks it to charge only if it
+knows nothing, and saves `SUCCEEDED` or `FAILED` with the provider's reference. No transaction is
+open during the call. A failure is logged and the message comes back every second, holding its
+partition.
+
+The provider is the `provider` module: it takes money once per code and fails on purpose.
