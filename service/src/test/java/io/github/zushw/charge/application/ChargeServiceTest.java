@@ -98,6 +98,16 @@ class ChargeServiceTest {
     }
 
     @Test
+    void answersARepetitionAsTheFirstRequestWasAnsweredEvenAfterProcessing() {
+        var first = service.create(CLIENT, "key", Money.of("1", "BRL"), null);
+        charges.markProcessing(first.id());
+
+        assertThat(service.create(CLIENT, "key", Money.of("1", "BRL"), null)).isEqualTo(first);
+        assertThat(service.find(CLIENT, first.id())).get()
+                .extracting(c -> c.status()).isEqualTo(ChargeStatus.PROCESSING);
+    }
+
+    @Test
     void keepsTheKeysOfEachClientApart() {
         var mine = service.create(CLIENT, "key", Money.of("1", "BRL"), null);
         var theirs = service.create(UUID.randomUUID(), "key", Money.of("1", "BRL"), null);

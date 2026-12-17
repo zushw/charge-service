@@ -8,6 +8,11 @@ public record Charge(
 
     private static final int MAX_DESCRIPTION = 200;
 
+    /** The charge as its creation answered, whatever happened to it since. */
+    public Charge asCreated() {
+        return new Charge(id, clientId, money, description, ChargeStatus.PENDING, createdAt);
+    }
+
     public Charge {
         if (description != null) {
             if (description.codePointCount(0, description.length()) > MAX_DESCRIPTION) {

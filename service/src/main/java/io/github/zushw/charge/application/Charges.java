@@ -1,6 +1,7 @@
 package io.github.zushw.charge.application;
 
 import io.github.zushw.charge.domain.Charge;
+import io.github.zushw.charge.domain.ChargeStatus;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -15,6 +16,15 @@ public interface Charges {
     Optional<Charge> findById(UUID clientId, UUID id);
 
     Optional<Stored> findByIdempotencyKey(UUID clientId, String idempotencyKey);
+
+    /** Not scoped by client: for the service's own processing, never for a request. */
+    Optional<Charge> findToProcess(UUID id);
+
+    /** False when the charge already has a final status. */
+    boolean markProcessing(UUID id);
+
+    /** Records the provider's answer on a charge being processed; false when it was not. */
+    boolean finish(UUID id, ChargeStatus result, String providerReference, String declineReason);
 
     record Stored(Charge charge, String requestHash) {
     }

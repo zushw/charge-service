@@ -59,6 +59,24 @@ class JdbcChargesIT {
                 .isInstanceOf(DuplicateKeyException.class);
     }
 
+    @Test
+    void movesFromPendingToAFinalStatusThatNeverChanges() {
+        var charge = charge(newClient(), "1", null);
+        charges.insert(charge, "key-1", HASH);
+        var id = charge.id();
+
+        assertThat(charges.finish(id, ChargeStatus.SUCCEEDED, "p-1", null)).isFalse();
+        assertThat(charges.markProcessing(id)).isTrue();
+        assertThat(charges.markProcessing(id)).isTrue();
+        assertThat(charges.finish(id, ChargeStatus.FAILED, "p-1", "insufficient funds")).isTrue();
+        assertThat(charges.finish(id, ChargeStatus.SUCCEEDED, "p-2", null)).isFalse();
+        assertThat(charges.markProcessing(id)).isFalse();
+
+        assertThat(charges.findToProcess(id)).get().extracting(Charge::status).isEqualTo(ChargeStatus.FAILED);
+        assertThat(jdbc.sql("select provider_reference || ' ' || decline_reason from charge where id = ?")
+                .param(id).query(String.class).single()).isEqualTo("p-1 insufficient funds");
+    }
+
     private UUID newClient() {
         return TestClients.create(jdbc, UUID.randomUUID().toString());
     }

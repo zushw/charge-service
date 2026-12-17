@@ -54,7 +54,7 @@ public class ChargeService {
             if (!existing.requestHash().equals(requestHash)) {
                 throw new IdempotencyKeyReusedException();
             }
-            return existing.charge();
+            return existing.charge().asCreated();
         });
     }
 
