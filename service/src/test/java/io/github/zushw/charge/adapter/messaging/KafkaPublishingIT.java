@@ -89,7 +89,7 @@ class KafkaPublishingIT {
                 Thread.sleep(100);
             }
 
-            new KafkaEventSender(template, admin).send(UUID.randomUUID(), "{}");
+            new KafkaEventSender(template, admin).send(UUID.randomUUID(), "{\"chargeId\":\"" + UUID.randomUUID() + "\"}");
 
             var topic = client.describeTopics(List.of("charge.created")).allTopicNames().get().get("charge.created");
             assertThat(topic.partitions()).hasSize(3);

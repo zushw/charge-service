@@ -1,4 +1,8 @@
-# Tests call the publisher themselves; OutboxScheduleIT turns the schedule on.
+# Tests call the publisher themselves; the ones about the schedule and the consumer turn them on.
+spring:
+  kafka:
+    listener:
+      auto-startup: false
 charge:
   provider:
     # Nothing listens here; a test that charges starts a provider and points to it.
