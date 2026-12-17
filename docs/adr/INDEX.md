@@ -34,6 +34,7 @@ without a Stage.
 | id | Decision | Stage | Context |
 |---|---|---|---|
 | [1.1.0001](1_1_0001-ports-and-adapters.md) | charge rules depend on no database, queue or provider | 1.1 | shared |
+| [1.3.0001](1_3_0001-outbox.md) | events leave through an outbox, at least once | 1.3 | shared |
 
 ## The boundary with pending decisions
 

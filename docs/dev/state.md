@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.3 (outbox to Kafka), Tier M, on branch `feat/outbox`: the plan is approved and the tasks are in progress. Plan: [`../stages/1.3-outbox/technical.md`](../stages/1.3-outbox/technical.md).
+Stage 1.3 (outbox to Kafka), Tier M, on branch `feat/outbox`: implemented, not pushed. Plan: [`../stages/1.3-outbox/technical.md`](../stages/1.3-outbox/technical.md).
 
 Merged into develop on 2026-12-17 (a4629f9): Stage 1.2, the charges API (zushw/charge-service#2). Nothing is deployed.
 
@@ -30,7 +30,7 @@ None.
 
 ## Uncorrected findings
 
-The findings of Stage 1.2 are in the Post-execution section of its plan.
+The findings of Stages 1.2 and 1.3 are in the Post-execution section of their plans.
 
 ## Pointers
 

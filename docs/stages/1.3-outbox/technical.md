@@ -10,18 +10,18 @@ time.
 
 | # | Task | Status | Commit |
 |---|---|---|---|
-| 1 | the event is written with the charge | pending | — |
-| 2 | Kafka in compose, in the tests and in the settings | pending | — |
-| 3 | publishing use case | pending | — |
-| 4 | Kafka sender, topic and schedule | pending | — |
-| 5 | failure scenarios | pending | — |
-| 6 | the event's shape is pinned | pending | — |
-| 7 | README and local ports | pending | — |
-| 8 | audit and documentation closing | pending | — |
+| 1 | the event is written with the charge | done | f3e8eed |
+| 2 | Kafka in compose, in the tests and in the settings | done | d355c64 |
+| 3 | publishing use case | done | f75b8e9 |
+| 4 | Kafka sender, topic and schedule | done | 1beb82e |
+| 5 | failure scenarios | done | e15c5f7 |
+| 6 | the event's shape is pinned | done | 39ba5bb |
+| 7 | README and local ports | done | 760c182 |
+| 8 | audit and documentation closing | done | — |
 
 **Decisions closed after approval:** —
-**`[deviation]` / `[finding]` accumulated:** —
-**Waiting on the human:** —
+**`[deviation]` / `[finding]` accumulated:** see Post-execution.
+**Waiting on the human:** permission to push and open the pull request.
 
 ## Problem
 
@@ -60,12 +60,12 @@ Proposed here, locked by the approval of this plan:
 
 ## Acceptance criteria
 
-- [ ] A charge and its event are saved together or not at all; a repetition adds no event — task 1
-- [ ] A committed charge reaches the topic with its key and fields — tasks 3, 4
-- [ ] With Kafka down, creation answers 201 and the event is sent when it returns — task 5
-- [ ] A crash after the send and before the mark sends the event again, never loses it — task 5
-- [ ] Two routines at once do not send the same pending row twice — task 5
-- [ ] A change of the message's shape fails a test — task 6
+- [x] A charge and its event are saved together or not at all; a repetition adds no event — task 1
+- [x] A committed charge reaches the topic with its key and fields — tasks 3, 4
+- [x] With Kafka down, creation answers 201 and the event is sent when it returns — task 5
+- [x] A crash after the send and before the mark sends the event again, never loses it — task 5
+- [x] Two routines at once do not send the same pending row twice — task 5
+- [x] A change of the message's shape fails a test — task 6
 
 ## Audit pre-flight
 
@@ -106,3 +106,15 @@ roadmap.
 - Holding row locks while waiting for Kafka → short send timeout, so the transaction ends.
 
 ## Post-execution
+
+- `[deviation]` the audit found that with Kafka away at start the topic was created by the broker
+  with one partition; fixed in a9d863e, with the stored error now naming the underlying cause.
+- `[deviation]` the broker-away and crash cases passed on first run, the behaviour being there since
+  task 3; moving the mark before the send turned them red.
+- `[decision]` the test containers are not Spring beans, so that closing one context does not stop them.
+- `[decision]` run for real on 2026-12-17: with Kafka down a charge answered 201 and stayed pending
+  with three failed attempts; it was marked sent after Kafka started.
+- `[deviation]` the audit ran in this session only; no clean-context review.
+- `[finding]` with the database away the routine logs an error twice a second → Stage 1.6.
+- `[finding]` published rows are never removed → Stage 1.6.
+- `[finding]` `test-baseline.json` still lists the cases of Stage 1.1 → next run of the suite gate.

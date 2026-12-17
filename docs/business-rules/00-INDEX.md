@@ -56,6 +56,7 @@ rule over metadata) · `worker` (idempotency, lock, redelivery) · `conc` (concu
 | Prefix | File | Covers |
 |---|---|---|
 | `CHG` | [`10-charges.md`](10-charges.md) | creating and reading charges |
+| `EVT` | [`20-events.md`](20-events.md) | announcing charges |
 
 <!-- Files are numbered 10, 20, … 80 by domain; 90 is the pending decisions. Each file ends with its
      own scoreboard line; this index carries the consolidated one below, and `node
@@ -65,8 +66,9 @@ rule over metadata) · `worker` (idempotency, lock, redelivery) · `conc` (concu
 
 ## 3. Scoreboard
 
-**5 rules** in total — recount with `grep -c '^| BR-' docs/business-rules/[1-8]*.md`.
+**9 rules** in total — recount with `grep -c '^| BR-' docs/business-rules/[1-8]*.md`.
 
 | File | Rules |
 |---|---|
 | [`10-charges.md`](10-charges.md) | 5 |
+| [`20-events.md`](20-events.md) | 4 |

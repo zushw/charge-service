@@ -33,6 +33,6 @@ Programs holding an API key of their own.
 
 ## 4. What it is not, yet
 
-No charge is processed: there are no events, provider, retries or metrics.
+No charge is processed: it is announced on Kafka, and there is no provider, retry or metric yet.
 
 ## 5. Questions to the owner
