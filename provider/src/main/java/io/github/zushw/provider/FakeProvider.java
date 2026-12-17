@@ -6,8 +6,11 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import tools.jackson.core.JacksonException;
@@ -21,18 +24,28 @@ public final class FakeProvider implements AutoCloseable {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
+    private static final Duration SLOW_ANSWER = Duration.ofSeconds(5);
+
     private final HttpServer server;
+    private final Map<Fault, Double> shares;
+    private final AtomicReference<Fault> forced = new AtomicReference<>();
     private final Map<String, Payment> payments = new ConcurrentHashMap<>();
     private final Map<String, Integer> requests = new ConcurrentHashMap<>();
 
-    private FakeProvider(HttpServer server) {
+    private FakeProvider(HttpServer server, Map<Fault, Double> shares) {
         this.server = server;
+        this.shares = shares;
     }
 
     /** Listens on this machine only; port 0 picks a free one. */
     public static FakeProvider start(int port) throws IOException {
+        return start(port, Map.of());
+    }
+
+    /** {@code shares} says which part of the requests to charge fails in each way, from 0 to 1. */
+    public static FakeProvider start(int port, Map<Fault, Double> shares) throws IOException {
         var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
-        var provider = new FakeProvider(server);
+        var provider = new FakeProvider(server, Map.copyOf(shares));
         server.createContext("/payments", provider::handle);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
@@ -43,8 +56,13 @@ public final class FakeProvider implements AutoCloseable {
         return server.getAddress().getPort();
     }
 
+    /** The next request to charge fails this way. */
+    public void failNext(Fault fault) {
+        forced.set(fault);
+    }
+
     public int paymentsTaken() {
-        return payments.size();
+        return (int) payments.values().stream().filter(p -> p.status().equals("APPROVED")).count();
     }
 
     /** How often it was asked to charge a code, which is not how often it took the money. */
@@ -83,15 +101,50 @@ public final class FakeProvider implements AutoCloseable {
             return;
         }
         requests.merge(request.code(), 1, Integer::sum);
+        var fault = nextFault();
+        if (fault == Fault.ERROR) {
+            answer(exchange, 503, null);
+            return;
+        }
+        boolean declined = fault == Fault.DECLINE;
         var candidate = new Payment(UUID.randomUUID().toString(), request.code(), request.amount(),
-                request.currency(), "APPROVED", null);
+                request.currency(), declined ? "DECLINED" : "APPROVED", declined ? "insufficient funds" : null);
         var known = payments.putIfAbsent(candidate.code(), candidate);
+        if (fault == Fault.LOST_ANSWER) {
+            return; // the exchange is closed with nothing sent
+        }
+        if (fault == Fault.SLOW) {
+            pause(SLOW_ANSWER);
+        }
         if (known == null) {
             answer(exchange, 201, candidate);
         } else if (known.amount().equals(candidate.amount()) && known.currency().equals(candidate.currency())) {
             answer(exchange, 200, known);
         } else {
             answer(exchange, 409, null);
+        }
+    }
+
+    private Fault nextFault() {
+        var fault = forced.getAndSet(null);
+        if (fault != null) {
+            return fault;
+        }
+        double draw = ThreadLocalRandom.current().nextDouble();
+        for (var share : shares.entrySet()) {
+            draw -= share.getValue();
+            if (draw < 0) {
+                return share.getKey();
+            }
+        }
+        return null;
+    }
+
+    private static void pause(Duration time) {
+        try {
+            Thread.sleep(time);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

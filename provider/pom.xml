@@ -37,6 +37,7 @@
                         </goals>
                         <configuration>
                             <classifier>exec</classifier>
+                            <mainClass>io.github.zushw.provider.Main</mainClass>
                         </configuration>
                     </execution>
                 </executions>
