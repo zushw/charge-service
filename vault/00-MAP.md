@@ -10,7 +10,7 @@ type: MOC
 
 How each area works today, hand-written from the code.
 
-- [charges](charges.md) — creating and reading a charge, once per idempotency key
+- [charges](charges/charges.md) — creating and reading a charge, once per idempotency key
 
 ## Conventions
 
