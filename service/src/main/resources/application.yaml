@@ -38,6 +38,10 @@ charge:
     timeout: 2s
     # How long it is left alone once taken as down.
     pause: 30s
+  stuck:
+    # A charge untouched for this long is announced again; longer than the longest wait.
+    after: 30m
+    period: 5m
   retry:
     # One retry topic for each; about an hour in all.
     waits: 5s,30s,2m,10m,20m,25m
