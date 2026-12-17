@@ -10,7 +10,9 @@
 
 ## In flight
 
-Stage 1.1 (foundation) on branch `chore/foundation`, pushed with its pull request into `develop` open and not merged: the Spring Boot skeleton, the first migration, JSON logs and CI. Plan: [`../stages/1.1-foundation/technical.md`](../stages/1.1-foundation/technical.md).
+Stage 1.2 (charges API), Tier M, on branch `feat/charges-api`: implemented, pushed with its pull request into `develop` open and not merged. Plan: [`../stages/1.2-charges-api/technical.md`](../stages/1.2-charges-api/technical.md).
+
+Merged into develop on 2026-12-17 (afa8fa8): Stage 1.1, the foundation (zushw/charge-service#1). Nothing is deployed.
 
 <!-- When something is in flight: the branch, the Stage, the tier, and what becomes true when it
      merges. When something merged since the last update: "Merged into <integration> on <date>
@@ -32,10 +34,7 @@ None.
 
 ## Uncorrected findings
 
-<!-- Each finding a Stage left behind, with where it will be treated (a `DEFECT` rule, a pending
-     decision, an issue). "None" is an answer; the absence of this section is not. -->
-
-None.
+The findings of Stage 1.2 are in the Post-execution section of its plan.
 
 ## Pointers
 

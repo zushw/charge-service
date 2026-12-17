@@ -15,8 +15,8 @@ with tests that reproduce each failure.
 
 | Stage | Name | Tier | State | What becomes true |
 |---|---|---|---|---|
-| **1.1** | foundation | M | ✅ done, not merged | the service starts, migrates its database, logs JSON and is verified by CI |
-| **1.2** | charges-api | M | pending | a client creates and reads charges, and a repeated request creates nothing |
+| **1.1** | foundation | M | ✅ merged | the service starts, migrates its database, logs JSON and is verified by CI |
+| **1.2** | charges-api | M | ✅ done, not merged | a client creates and reads charges, and a repeated request creates nothing |
 | **1.3** | outbox | M | pending | the creation event is written with the charge and reaches Kafka |
 | **1.4** | provider | M | pending | an unreliable fake provider is charged at most once per charge |
 | **1.5** | retries | M | pending | failures wait, retry, dead-letter and can be replayed; stuck charges are found |

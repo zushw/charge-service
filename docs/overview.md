@@ -25,8 +25,14 @@ A charge service that never processes the same charge twice, under request retri
 
 ## 2. Who uses it
 
+Programs holding an API key of their own.
+
 ## 3. The domains, one paragraph each
 
+**Charges.** A client creates a charge and reads it back. Repeating a creation creates nothing.
+
 ## 4. What it is not, yet
+
+No charge is processed: there are no events, provider, retries or metrics.
 
 ## 5. Questions to the owner

@@ -6,7 +6,7 @@
 > desired** (product documents), and nothing says **which rule is in force**. Without it, writing a
 > test is guessing.
 
-**Date of this consolidation:** YYYY-MM-DD · **Reference commit:** `<hash>`
+**Date of this consolidation:** 2026-12-17 · **Reference commit:** `a7769bd`
 
 ---
 
@@ -55,7 +55,7 @@ rule over metadata) · `worker` (idempotency, lock, redelivery) · `conc` (concu
 
 | Prefix | File | Covers |
 |---|---|---|
-| `XXX` | `10-<domain>.md` | <one line> |
+| `CHG` | [`10-charges.md`](10-charges.md) | creating and reading charges |
 
 <!-- Files are numbered 10, 20, … 80 by domain; 90 is the pending decisions. Each file ends with its
      own scoreboard line; this index carries the consolidated one below, and `node
@@ -65,7 +65,8 @@ rule over metadata) · `worker` (idempotency, lock, redelivery) · `conc` (concu
 
 ## 3. Scoreboard
 
-**0 rules** in total — recount with `grep -c '^| BR-' docs/business-rules/[1-8]*.md`.
+**5 rules** in total — recount with `grep -c '^| BR-' docs/business-rules/[1-8]*.md`.
 
 | File | Rules |
 |---|---|
+| [`10-charges.md`](10-charges.md) | 5 |
