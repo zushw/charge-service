@@ -2,6 +2,7 @@ package io.github.zushw.charge.application;
 
 import io.github.zushw.charge.domain.Charge;
 import io.github.zushw.charge.domain.ChargeStatus;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -60,6 +61,15 @@ class InMemoryCharges implements Charges {
 
     private static Charge withStatus(Charge c, ChargeStatus status) {
         return new Charge(c.id(), c.clientId(), c.money(), c.description(), status, c.createdAt());
+    }
+
+    final List<Charge> stuck = new ArrayList<>();
+
+    @Override
+    public List<Charge> claimStuck(Instant idleSince, Instant at, int limit) {
+        var claimed = List.copyOf(stuck);
+        stuck.clear();
+        return claimed;
     }
 
     @Override
