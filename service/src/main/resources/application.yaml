@@ -36,6 +36,9 @@ charge:
     timeout: 2s
     # How long it is left alone once taken as down.
     pause: 30s
+  retry:
+    # One retry topic for each; about an hour in all.
+    waits: 5s,30s,2m,10m,20m,25m
 
 logging:
   structured:

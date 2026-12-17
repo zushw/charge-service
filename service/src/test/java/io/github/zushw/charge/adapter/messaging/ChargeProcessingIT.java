@@ -12,7 +12,6 @@ import io.github.zushw.provider.Fault;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -144,15 +143,18 @@ class ChargeProcessingIT {
         }
         try (var admin = Admin.create(Map.<String, Object>of("bootstrap.servers",
                 Containers.KAFKA.getBootstrapServers()))) {
+            // The retry topics are read by the same group as the first one.
+            var names = admin.listTopics().names().get().stream()
+                    .filter(name -> name.startsWith(KafkaEventSender.TOPIC)).toList();
             var read = admin.listConsumerGroupOffsets("charge-service").partitionsToOffsetAndMetadata().get();
-            var topic = admin.describeTopics(List.of(KafkaEventSender.TOPIC)).allTopicNames().get()
-                    .get(KafkaEventSender.TOPIC);
-            for (var partition : topic.partitions()) {
-                var at = new org.apache.kafka.common.TopicPartition(topic.name(), partition.partition());
-                long end = admin.listOffsets(Map.of(at, OffsetSpec.latest())).partitionResult(at).get().offset();
-                var done = read.get(at);
-                if (end > 0 && (done == null || done.offset() < end)) {
-                    return false;
+            for (var topic : admin.describeTopics(names).allTopicNames().get().values()) {
+                for (var partition : topic.partitions()) {
+                    var at = new org.apache.kafka.common.TopicPartition(topic.name(), partition.partition());
+                    long end = admin.listOffsets(Map.of(at, OffsetSpec.latest())).partitionResult(at).get().offset();
+                    var done = read.get(at);
+                    if (end > 0 && (done == null || done.offset() < end)) {
+                        return false;
+                    }
                 }
             }
             return true;

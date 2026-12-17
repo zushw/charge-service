@@ -1,0 +1,51 @@
+package io.github.zushw.charge.adapter.messaging;
+
+import java.time.Duration;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.retrytopic.RetryTopicConfiguration;
+import org.springframework.kafka.retrytopic.RetryTopicConfigurationBuilder;
+import org.springframework.kafka.retrytopic.RetryTopicConfigurationSupport;
+import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
+import org.springframework.util.backoff.BackOff;
+import org.springframework.util.backoff.BackOffExecution;
+
+/**
+ * A message that fails moves to a retry topic of its own wait, so it holds nothing behind it. After
+ * the last wait it goes to the dead letter topic and its charge is parked.
+ */
+@Configuration
+class RetryConfiguration extends RetryTopicConfigurationSupport {
+
+    @Bean
+    RetryTopicConfiguration chargeRetries(KafkaTemplate<Object, Object> kafka,
+            @Value("${charge.retry.waits}") List<Duration> waits) {
+        return RetryTopicConfigurationBuilder.newInstance()
+                .includeTopic(KafkaEventSender.TOPIC)
+                .maxAttempts(waits.size() + 1)
+                .customBackoff(inSequence(waits))
+                .suffixTopicsWithIndexValues()
+                // Equal waits still get a topic each.
+                .sameIntervalTopicReuseStrategy(SameIntervalTopicReuseStrategy.MULTIPLE_TOPICS)
+                .autoCreateTopics(true, 3, (short) 1)
+                .dltHandlerMethod("chargeCreatedListener", "giveUp")
+                .create(kafka);
+    }
+
+    /** Spring gives some kinds of failure no second attempt; here only an unreadable message is one. */
+    @Override
+    protected void manageNonBlockingFatalExceptions(List<Class<? extends Throwable>> fatal) {
+        fatal.clear();
+        fatal.add(UnreadableMessageException.class);
+    }
+
+    private static BackOff inSequence(List<Duration> waits) {
+        return () -> {
+            var rest = waits.iterator();
+            return () -> rest.hasNext() ? rest.next().toMillis() : BackOffExecution.STOP;
+        };
+    }
+}

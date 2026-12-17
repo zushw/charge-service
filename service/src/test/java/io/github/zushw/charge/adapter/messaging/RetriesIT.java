@@ -1,0 +1,142 @@
+package io.github.zushw.charge.adapter.messaging;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.zushw.charge.Containers;
+import io.github.zushw.charge.TestClients;
+import io.github.zushw.charge.application.ChargeService;
+import io.github.zushw.charge.application.Charges;
+import io.github.zushw.charge.application.ParkedCharges;
+import io.github.zushw.charge.application.PaymentProvider;
+import io.github.zushw.charge.domain.Charge;
+import io.github.zushw.charge.domain.ChargeStatus;
+import io.github.zushw.charge.domain.Money;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.test.annotation.DirtiesContext;
+
+/** Waits between attempts, what is given up on, and what cannot be read. */
+@SpringBootTest(properties = {"charge.outbox.schedule=true", "spring.kafka.listener.auto-startup=true",
+        "charge.retry.waits=300ms,300ms,500ms,500ms,1s,1s"})
+@Import({Containers.class, RetriesIT.FailingForSome.class})
+@DirtiesContext
+class RetriesIT {
+
+    /** Every call about a charge of this amount fails, in a way Spring would not retry by itself. */
+    private static final String POISON = "13.00";
+
+    @TestConfiguration
+    static class FailingForSome {
+
+        static final Map<UUID, Integer> FAILURES = new ConcurrentHashMap<>();
+
+        @Bean
+        @Primary
+        PaymentProvider failingForSome(JdbcClient jdbc) {
+            return new PaymentProvider() {
+                @Override
+                public Optional<Answer> find(UUID code) {
+                    var amount = jdbc.sql("select amount::numeric(19,2)::text from charge where id = ?")
+                            .param(code).query(String.class).single();
+                    if (amount.equals(POISON)) {
+                        FAILURES.merge(code, 1, Integer::sum);
+                        throw new ClassCastException("this one never works");
+                    }
+                    return Optional.empty();
+                }
+
+                @Override
+                public Answer charge(UUID code, Money money) {
+                    return new Answer(true, "p-" + code, null);
+                }
+            };
+        }
+    }
+
+    @Autowired
+    ChargeService service;
+
+    @Autowired
+    ParkedCharges parked;
+
+    @Autowired
+    Charges charges;
+
+    @Autowired
+    KafkaTemplate<Object, Object> kafka;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Test
+    void retriesAsOftenAsThereAreWaitsAndThenParksWithoutDelayingOthers() {
+        var bad = create(POISON);
+        await(() -> FailingForSome.FAILURES.containsKey(bad));
+        var good = create("1.00");
+
+        await(() -> status(good) == ChargeStatus.SUCCEEDED);
+        assertThat(isParked(bad)).isFalse();
+        await(() -> isParked(bad));
+
+        assertThat(FailingForSome.FAILURES.get(bad)).isEqualTo(7);
+        assertThat(status(bad)).isEqualTo(ChargeStatus.PROCESSING);
+        assertThat(parked.list(100)).filteredOn(p -> p.chargeId().equals(bad)).singleElement()
+                .satisfies(p -> assertThat(p.reason()).contains("ClassCastException", "this one never works"));
+    }
+
+    @Test
+    void doesNotLetAnUnreadableMessageHoldItsPartition() {
+        var key = UUID.randomUUID().toString();
+        kafka.send(KafkaEventSender.TOPIC, key, "not an event");
+        var client = TestClients.create(jdbc, UUID.randomUUID().toString());
+        // Written without an outbox event, so the only announcement is the one behind the bad message.
+        var good = UUID.randomUUID();
+        charges.insert(new Charge(good, client, Money.of("2.00", "BRL"), null, ChargeStatus.PENDING,
+                Instant.now()), "key", "a".repeat(64));
+        kafka.send(KafkaEventSender.TOPIC, key, "{\"chargeId\":\"" + good + "\"}");
+
+        await(() -> status(good) == ChargeStatus.SUCCEEDED);
+    }
+
+    private UUID create(String amount) {
+        var client = TestClients.create(jdbc, UUID.randomUUID().toString());
+        return service.create(client, "key", Money.of(amount, "BRL"), null).id();
+    }
+
+    private boolean isParked(UUID id) {
+        return parked.list(100).stream().anyMatch(p -> p.chargeId().equals(id));
+    }
+
+    private ChargeStatus status(UUID id) {
+        return ChargeStatus.valueOf(jdbc.sql("select status from charge where id = ?").param(id)
+                .query(String.class).single());
+    }
+
+    private static void await(BooleanSupplier condition) {
+        long deadline = System.nanoTime() + Duration.ofSeconds(30).toNanos();
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("did not happen in time");
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+}
