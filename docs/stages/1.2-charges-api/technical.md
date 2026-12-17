@@ -20,7 +20,7 @@ client creates and reads its own charges, and repeating a creation request creat
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
-**Waiting on the human:** permission to push and open the pull request.
+**Waiting on the human:** the merge of the pull request.
 
 ## Problem
 

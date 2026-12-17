@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.2 (charges API), Tier M, on branch `feat/charges-api`: implemented, not pushed. Plan: [`../stages/1.2-charges-api/technical.md`](../stages/1.2-charges-api/technical.md).
+Stage 1.2 (charges API), Tier M, on branch `feat/charges-api`: implemented, pushed with its pull request into `develop` open and not merged. Plan: [`../stages/1.2-charges-api/technical.md`](../stages/1.2-charges-api/technical.md).
 
 Merged into develop on 2026-12-17 (afa8fa8): Stage 1.1, the foundation (zushw/charge-service#1). Nothing is deployed.
 
