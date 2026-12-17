@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresContainer.class)
+@Import(Containers.class)
 class ApplicationStartIT {
 
     @Autowired
@@ -37,6 +37,6 @@ class ApplicationStartIT {
                 .query(String.class)
                 .list();
 
-        assertThat(applied).containsExactly("1", "2");
+        assertThat(applied).containsExactly("1", "2", "3");
     }
 }

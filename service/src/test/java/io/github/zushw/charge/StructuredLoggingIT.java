@@ -11,7 +11,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 
 @SpringBootTest
-@Import(PostgresContainer.class)
+@Import(Containers.class)
 @ExtendWith(OutputCaptureExtension.class)
 class StructuredLoggingIT {
 

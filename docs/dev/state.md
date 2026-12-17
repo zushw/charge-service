@@ -10,13 +10,9 @@
 
 ## In flight
 
-Stage 1.2 (charges API), Tier M, on branch `feat/charges-api`: implemented, pushed with its pull request into `develop` open and not merged. Plan: [`../stages/1.2-charges-api/technical.md`](../stages/1.2-charges-api/technical.md).
+Stage 1.3 (outbox to Kafka), Tier M, on branch `feat/outbox`: implemented, pushed with its pull request into `develop` open and not merged. Plan: [`../stages/1.3-outbox/technical.md`](../stages/1.3-outbox/technical.md).
 
-Merged into develop on 2026-12-17 (afa8fa8): Stage 1.1, the foundation (zushw/charge-service#1). Nothing is deployed.
-
-<!-- When something is in flight: the branch, the Stage, the tier, and what becomes true when it
-     merges. When something merged since the last update: "Merged into <integration> on <date>
-     (<hash>): <Stage> (<PR>)", one paragraph, and what it did NOT change in production. -->
+Merged into develop on 2026-12-17 (a4629f9): Stage 1.2, the charges API (zushw/charge-service#2). Nothing is deployed.
 
 ## Deploy obligations
 
@@ -34,7 +30,7 @@ None.
 
 ## Uncorrected findings
 
-The findings of Stage 1.2 are in the Post-execution section of its plan.
+The findings of Stages 1.2 and 1.3 are in the Post-execution section of their plans.
 
 ## Pointers
 

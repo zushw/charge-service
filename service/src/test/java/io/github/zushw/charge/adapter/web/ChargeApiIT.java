@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import io.github.zushw.charge.PostgresContainer;
+import io.github.zushw.charge.Containers;
 import io.github.zushw.charge.TestClients;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresContainer.class)
+@Import(Containers.class)
 class ChargeApiIT {
 
     private static final String BODY = """

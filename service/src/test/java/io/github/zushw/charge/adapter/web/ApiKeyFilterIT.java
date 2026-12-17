@@ -5,7 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import io.github.zushw.charge.PostgresContainer;
+import io.github.zushw.charge.Containers;
 import io.github.zushw.charge.TestClients;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresContainer.class)
+@Import(Containers.class)
 class ApiKeyFilterIT {
 
     private static final String PATH = "/v1/charges/" + UUID.randomUUID();

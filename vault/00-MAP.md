@@ -5,12 +5,12 @@ type: MOC
 
 # charge-service — Map
 
-> **Java 21, Spring Boot 4, PostgreSQL** · one module, `service/` · two migrations
+> **Java 21, Spring Boot 4, PostgreSQL, Kafka** · one module, `service/` · three migrations
 > (`ls service/src/main/resources/db/migration`).
 
 How each area works today, hand-written from the code.
 
-- [charges](charges/charges.md) — creating and reading a charge, once per idempotency key
+- [charges](charges/charges.md) — creating and reading a charge, once per idempotency key, and announcing it on Kafka
 
 ## Conventions
 

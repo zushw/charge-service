@@ -21,8 +21,9 @@ class ChargeServiceTest {
     private static final UUID CLIENT = UUID.randomUUID();
 
     private final InMemoryCharges charges = new InMemoryCharges();
+    private final InMemoryOutbox outbox = new InMemoryOutbox();
     private final ChargeService service = new ChargeService(
-            charges, new Transactions() {
+            charges, outbox, new Transactions() {
                 @Override
                 public <T> T run(java.util.function.Supplier<T> work) {
                     return work.get();
@@ -86,6 +87,14 @@ class ChargeServiceTest {
         charges.keyHeldElsewhere = true;
 
         assertThat(service.create(CLIENT, "key", Money.of("1", "BRL"), null)).isEqualTo(first);
+    }
+
+    @Test
+    void announcesACreatedChargeOnceHoweverOftenItIsRequested() {
+        var charge = service.create(CLIENT, "key", Money.of("1", "BRL"), null);
+        service.create(CLIENT, "key", Money.of("1", "BRL"), null);
+
+        assertThat(outbox.added).extracting(ChargeCreated::charge).containsExactly(charge);
     }
 
     @Test

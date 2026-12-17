@@ -14,11 +14,13 @@ public class ChargeService {
     private static final int MAX_KEY = 255;
 
     private final Charges charges;
+    private final Outbox outbox;
     private final Transactions transactions;
     private final Clock clock;
 
-    public ChargeService(Charges charges, Transactions transactions, Clock clock) {
+    public ChargeService(Charges charges, Outbox outbox, Transactions transactions, Clock clock) {
         this.charges = charges;
+        this.outbox = outbox;
         this.transactions = transactions;
         this.clock = clock;
     }
@@ -37,6 +39,7 @@ public class ChargeService {
             // Looked up again: the holder of the lock may have committed since the first look.
             return replay(clientId, idempotencyKey, requestHash).orElseGet(() -> {
                 charges.insert(charge, idempotencyKey, requestHash);
+                outbox.add(new ChargeCreated(UUID.randomUUID(), charge));
                 return charge;
             });
         }));
