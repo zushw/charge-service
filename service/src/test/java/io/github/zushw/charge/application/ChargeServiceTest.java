@@ -22,7 +22,12 @@ class ChargeServiceTest {
 
     private final InMemoryCharges charges = new InMemoryCharges();
     private final ChargeService service = new ChargeService(
-            charges, Clock.fixed(Instant.parse("2026-12-17T12:00:00.123456789Z"), ZoneOffset.UTC));
+            charges, new Transactions() {
+                @Override
+                public <T> T run(java.util.function.Supplier<T> work) {
+                    return work.get();
+                }
+            }, Clock.fixed(Instant.parse("2026-12-17T12:00:00.123456789Z"), ZoneOffset.UTC));
 
     @Test
     void createsAPendingChargeDatedToTheMicrosecondTheDatabaseKeeps() {
@@ -64,6 +69,23 @@ class ChargeServiceTest {
 
         assertThatThrownBy(() -> service.create(CLIENT, "key", Money.of("1", "BRL"), ""))
                 .isInstanceOf(IdempotencyKeyReusedException.class);
+    }
+
+    @Test
+    void refusesToCreateWhileAnotherRequestHoldsTheKey() {
+        charges.keyHeldElsewhere = true;
+
+        assertThatThrownBy(() -> service.create(CLIENT, "key", Money.of("1", "BRL"), null))
+                .isInstanceOf(RequestInProgressException.class);
+        assertThat(charges.rows).isEmpty();
+    }
+
+    @Test
+    void repliesToAFinishedRequestWithoutNeedingTheKey() {
+        var first = service.create(CLIENT, "key", Money.of("1", "BRL"), null);
+        charges.keyHeldElsewhere = true;
+
+        assertThat(service.create(CLIENT, "key", Money.of("1", "BRL"), null)).isEqualTo(first);
     }
 
     @Test

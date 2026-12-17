@@ -13,6 +13,12 @@ class InMemoryCharges implements Charges {
     }
 
     final List<Row> rows = new ArrayList<>();
+    boolean keyHeldElsewhere;
+
+    @Override
+    public boolean tryLock(UUID clientId, String idempotencyKey) {
+        return !keyHeldElsewhere;
+    }
 
     @Override
     public void insert(Charge charge, String idempotencyKey, String requestHash) {

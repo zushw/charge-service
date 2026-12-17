@@ -1,6 +1,7 @@
 package io.github.zushw.charge.adapter.web;
 
 import io.github.zushw.charge.application.IdempotencyKeyReusedException;
+import io.github.zushw.charge.application.RequestInProgressException;
 import io.github.zushw.charge.domain.InvalidChargeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -20,5 +21,10 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler
     ProblemDetail keyReused(IdempotencyKeyReusedException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, e.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail inProgress(RequestInProgressException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 }

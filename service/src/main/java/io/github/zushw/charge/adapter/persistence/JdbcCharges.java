@@ -28,6 +28,15 @@ class JdbcCharges implements Charges {
     }
 
     @Override
+    public boolean tryLock(UUID clientId, String idempotencyKey) {
+        // Released by PostgreSQL when the transaction ends, also if this process dies.
+        return jdbc.sql("select pg_try_advisory_xact_lock(hashtextextended(?, 0))")
+                .param(clientId + ":" + idempotencyKey)
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public void insert(Charge charge, String idempotencyKey, String requestHash) {
         jdbc.sql("""
                 insert into charge (id, client_id, amount, currency, description, status,

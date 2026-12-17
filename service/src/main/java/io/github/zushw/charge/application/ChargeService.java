@@ -14,10 +14,12 @@ public class ChargeService {
     private static final int MAX_KEY = 255;
 
     private final Charges charges;
+    private final Transactions transactions;
     private final Clock clock;
 
-    public ChargeService(Charges charges, Clock clock) {
+    public ChargeService(Charges charges, Transactions transactions, Clock clock) {
         this.charges = charges;
+        this.transactions = transactions;
         this.clock = clock;
     }
 
@@ -28,19 +30,29 @@ public class ChargeService {
                 clock.instant().truncatedTo(ChronoUnit.MICROS));
         String requestHash = fingerprint(money, description);
 
-        var existing = charges.findByIdempotencyKey(clientId, idempotencyKey);
-        if (existing.isPresent()) {
-            if (!existing.get().requestHash().equals(requestHash)) {
-                throw new IdempotencyKeyReusedException();
+        return replay(clientId, idempotencyKey, requestHash).orElseGet(() -> transactions.run(() -> {
+            if (!charges.tryLock(clientId, idempotencyKey)) {
+                throw new RequestInProgressException();
             }
-            return existing.get().charge();
-        }
-        charges.insert(charge, idempotencyKey, requestHash);
-        return charge;
+            // Looked up again: the holder of the lock may have committed since the first look.
+            return replay(clientId, idempotencyKey, requestHash).orElseGet(() -> {
+                charges.insert(charge, idempotencyKey, requestHash);
+                return charge;
+            });
+        }));
     }
 
     public Optional<Charge> find(UUID clientId, UUID id) {
         return charges.findById(clientId, id);
+    }
+
+    private Optional<Charge> replay(UUID clientId, String idempotencyKey, String requestHash) {
+        return charges.findByIdempotencyKey(clientId, idempotencyKey).map(existing -> {
+            if (!existing.requestHash().equals(requestHash)) {
+                throw new IdempotencyKeyReusedException();
+            }
+            return existing.charge();
+        });
     }
 
     private static void requireKey(String key) {
