@@ -1,0 +1,40 @@
+---
+status: open
+updated_at: 2026-12-17
+bounded_context: shared
+---
+
+# Step 1 — the charge is never processed twice
+
+**What this Step establishes, in one sentence:** a charge is processed once and never lost silently,
+with tests that reproduce each failure.
+
+---
+
+## Stages
+
+| Stage | Name | Tier | State | What becomes true |
+|---|---|---|---|---|
+| **1.1** | foundation | M | in progress | the service starts, migrates its database, logs JSON and is verified by CI |
+| **1.2** | charges-api | M | pending | a client creates and reads charges, and a repeated request creates nothing |
+| **1.3** | outbox | M | pending | the creation event is written with the charge and reaches Kafka |
+| **1.4** | provider | M | pending | an unreliable fake provider is charged at most once per charge |
+| **1.5** | retries | M | pending | failures wait, retry, dead-letter and can be replayed; stuck charges are found |
+| **1.6** | observability | M | pending | metrics, traces and a dashboard show where each charge is |
+| **1.7** | load | M | pending | a k6 result before and after one optimisation |
+| **1.8** | kubernetes | M | pending | the system runs on a local cluster |
+| **1.9** | portfolio | S | pending | the README lets a stranger run the failure scenarios |
+| **1.10** | aws | M | pending | Terraform deploy, only after the owner approves the estimated cost |
+
+## Order, and why
+
+Each Stage needs the one before it. The load test runs on compose, before Kubernetes, because Docker
+on the development machine is capped at 4 GB.
+
+## Decisions this Step is waiting on
+
+None.
+
+## Warnings for whoever picks up the next Stage
+
+None yet.

@@ -1,0 +1,56 @@
+{
+  "_readMe": [
+    "Code→document map, BY LARGE AREA — not by module, and not by file.",
+    "",
+    "It answers a question no other check answers: 'did the code move under this document?'. The",
+    "others find a doc that CONTRADICTS itself (wrong scoreboard, missing test file, broken link);",
+    "this one finds a doc that went OLD because the area it describes moved.",
+    "",
+    "How it works: each reference document carries `last_verified_commit` in its frontmatter — the",
+    "commit against which someone really checked it. The check counts how many commits entered the",
+    "area's paths AFTER that one, and fails above `limit`. Bumping the field without rereading the",
+    "document is fraud, and the only remedy is that the field is written by hand by whoever reread.",
+    "",
+    "Why by large area: a per-module map would fire on every commit and become wallpaper. The right",
+    "grain is the one where the answer to 'do I need to reread?' tends to be yes.",
+    "",
+    "`limit` is the number of commits tolerated before failing — per area on purpose. `owner` is not",
+    "a person's name: it is THE NEXT PERSON WHO TOUCHES THE AREA.",
+    "",
+    "Four more sections, each a different kind of debt, all printed on every run so they stay visible:",
+    "  knownDebt        — { doc: { commits, since } }: freshness debt registered; the gate charges",
+    "                     WORSENING, not the absolute value.",
+    "  neverVerified    — { doc: { since } }: documents never read against the code, declared as",
+    "                     such instead of stamped as verified.",
+    "  outsideFreshness — { path or prefix/: { type, reason } }: documents to which code freshness",
+    "                     does not apply — history, normative, process — with the reason written.",
+    "  knownDeadCitations — { 'doc :: identifier': { since } }: TRUE findings (a doc citing a",
+    "                     command, route or commit that no longer exists), dated, not hidden."
+  ],
+  "areas": {
+    "_example": {
+      "description": "one area of the system in one line",
+      "code": ["src/<area>"],
+      "docs": ["vault/<area>.md", "docs/<area>/"],
+      "limit": 25,
+      "owner": "whoever closes the next Stage of this area"
+    }
+  },
+  "knownDebt": {},
+  "neverVerified": {},
+  "outsideFreshness": {
+    "docs/adr/": { "type": "architecture-decision", "reason": "an accepted decision is a record; it is superseded, not refreshed" },
+    "docs/stages/": { "type": "stage-plan", "reason": "a Stage plan tells the truth of when it was written; the roadmap and the state board carry the present" },
+    "docs/business-rules/": { "type": "normative", "reason": "rules age by STATUS, changed with evidence — not by commit count" },
+    "docs/roadmap.md": { "type": "process", "reason": "index of the work; ages with the work, checked by roadmap-vs-plan" },
+    "docs/roadmap/": { "type": "process", "reason": "idem" },
+    "docs/dev/": { "type": "process", "reason": "process documents age with the process; state.md is checked by board-fresh" },
+    "docs/overview.md": { "type": "descriptive", "reason": "leaves draft when the owner validates; a claim in it points at the rule or note that owns the fact" },
+    "docs/test-strategy.md": { "type": "diagnosis", "reason": "a dated measurement; remeasured as a task, not refreshed by commit count" },
+    "vault/00-MAP.md": { "type": "index", "reason": "index of the notes; each note declares its own last_verified_commit" },
+    ".claude/": { "type": "harness-law", "reason": "the harness's own rules and skills; pruned by hand under writing-for-agents" },
+    "CLAUDE.md": { "type": "contract", "reason": "the entry file; every measured claim in it carries its command" },
+    "README.md": { "type": "reference", "reason": "routes, variables and commands; dead-identifier and env-key-consumers charge it" }
+  },
+  "knownDeadCitations": {}
+}
