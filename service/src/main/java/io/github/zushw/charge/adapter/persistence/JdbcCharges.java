@@ -1,0 +1,68 @@
+package io.github.zushw.charge.adapter.persistence;
+
+import io.github.zushw.charge.application.Charges;
+import io.github.zushw.charge.domain.Charge;
+import io.github.zushw.charge.domain.ChargeStatus;
+import io.github.zushw.charge.domain.Money;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Currency;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcCharges implements Charges {
+
+    private static final String SELECT = """
+            select id, client_id, amount, currency, description, status, created_at, request_hash
+            from charge where client_id = ?""";
+
+    private final JdbcClient jdbc;
+
+    JdbcCharges(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public void insert(Charge charge, String idempotencyKey, String requestHash) {
+        jdbc.sql("""
+                insert into charge (id, client_id, amount, currency, description, status,
+                                    idempotency_key, request_hash, created_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                .params(charge.id(), charge.clientId(), charge.money().amount(),
+                        charge.money().currency().getCurrencyCode(), charge.description(),
+                        charge.status().name(), idempotencyKey, requestHash,
+                        charge.createdAt().atOffset(ZoneOffset.UTC))
+                .update();
+    }
+
+    @Override
+    public Optional<Charge> findById(UUID clientId, UUID id) {
+        return jdbc.sql(SELECT + " and id = ?")
+                .params(clientId, id)
+                .query((row, n) -> charge(row))
+                .optional();
+    }
+
+    @Override
+    public Optional<Stored> findByIdempotencyKey(UUID clientId, String idempotencyKey) {
+        return jdbc.sql(SELECT + " and idempotency_key = ?")
+                .params(clientId, idempotencyKey)
+                .query((row, n) -> new Stored(charge(row), row.getString("request_hash")))
+                .optional();
+    }
+
+    private static Charge charge(ResultSet row) throws SQLException {
+        return new Charge(
+                row.getObject("id", UUID.class),
+                row.getObject("client_id", UUID.class),
+                new Money(row.getBigDecimal("amount"), Currency.getInstance(row.getString("currency"))),
+                row.getString("description"),
+                ChargeStatus.valueOf(row.getString("status")),
+                row.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+}
