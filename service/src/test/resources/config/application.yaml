@@ -1,0 +1,4 @@
+# Tests call the publisher themselves; OutboxScheduleIT turns the schedule on.
+charge:
+  outbox:
+    schedule: false
