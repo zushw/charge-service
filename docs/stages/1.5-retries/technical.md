@@ -11,19 +11,19 @@ given up on can be listed and replayed, and stuck charges move again.
 
 | # | Task | Status | Commit |
 |---|---|---|---|
-| 1 | recognise that the provider is down | pending | — |
-| 2 | record parked charges and the last attempt | pending | — |
-| 3 | growing waits and the dead letter topic | pending | — |
-| 4 | stop consuming while the provider is down | pending | — |
-| 5 | operator routes and key | pending | — |
-| 6 | stuck charges are announced again | pending | — |
-| 7 | failure scenarios end to end | pending | — |
-| 8 | compose, settings and README | pending | — |
-| 9 | audit and documentation closing | pending | — |
+| 1 | recognise that the provider is down | done | 49b4ba1 |
+| 2 | record parked charges and the last attempt | done | 271666c |
+| 3 | growing waits and the dead letter topic | done | 474dcad |
+| 4 | stop consuming while the provider is down | done | f98de85 |
+| 5 | operator routes and key | done | 810bacf |
+| 6 | stuck charges are announced again | done | 785420f |
+| 7 | failure scenarios end to end | done | d5a7464 |
+| 8 | compose, settings and README | done | 0067fb3 |
+| 9 | audit and documentation closing | done | — |
 
 **Decisions closed after approval:** —
-**`[deviation]` / `[finding]` accumulated:** —
-**Waiting on the human:** —
+**`[deviation]` / `[finding]` accumulated:** see Post-execution.
+**Waiting on the human:** permission to push and open the pull request.
 
 ## Problem
 
@@ -72,14 +72,14 @@ charge by hand. Operator accounts or roles.
 
 ## Acceptance criteria
 
-- [ ] A charge that keeps failing does not delay another — tasks 3, 7
-- [ ] After the last attempt it is listed as parked and stays `PROCESSING` — tasks 3, 5, 7
-- [ ] With the provider down for longer than the waits add up to, no new charge is parked and all
+- [x] A charge that keeps failing does not delay another — tasks 3, 7
+- [x] After the last attempt it is listed as parked and stays `PROCESSING` — tasks 3, 5, 7
+- [x] With the provider down for longer than the waits add up to, no new charge is parked and all
       end when it returns — tasks 1, 4, 7
-- [ ] A replayed charge ends `SUCCEEDED` or `FAILED` and is charged once — tasks 5, 7
-- [ ] A charge without message or movement is announced again and ends — tasks 6, 7
-- [ ] An unreadable message does not block its partition — tasks 3, 7
-- [ ] The operator routes refuse a client key and no key — task 5
+- [x] A replayed charge ends `SUCCEEDED` or `FAILED` and is charged once — tasks 5, 7
+- [x] A charge without message or movement is announced again and ends — tasks 6, 7
+- [x] An unreadable message does not block its partition — tasks 3, 7
+- [x] The operator routes refuse a client key and no key — task 5
 
 ## Audit pre-flight
 
@@ -125,3 +125,20 @@ ADR on retries and outage detection, business rules for processing, the vault no
 - More integration tests make the suite slower → short waits in tests.
 
 ## Post-execution
+
+- `[deviation]` consumption is not paused by stopping the listeners: the message is redelivered in
+  place every second (Spring's blocking retry), which needs no listener control and no half-open
+  race.
+- `[deviation]` the failure that trips the outage count, and a failed trial call, are reported as
+  the provider's. Without it each trial would spend an attempt and a long outage would park charges.
+- `[deviation]` equal waits need their own topic setting, or Spring refuses to start.
+- `[decision]` which key a route takes is decided by the chosen controller, not by the path.
+- `[decision]` run for real on 2026-12-17 with 1 s waits: a charge failing alone was parked and,
+  replayed, succeeded; fifteen created with the provider down parked none and all succeeded.
+- `[deviation]` the audit ran in this session only; no clean-context review.
+- `[finding]` not verified: retry topics when Kafka is away at start, and a database failure while
+  parking. In the second case the stuck search still finds the charge.
+- `[finding]` a charge that always fails, tried while the provider is on trial and with no other
+  traffic, is taken for an outage and not parked until other calls succeed → Stage 1.6, visible on
+  the dashboard.
+- `[finding]` the parked list and "replay all" stop at 1000; the operator routes have no throttle.

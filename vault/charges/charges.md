@@ -1,6 +1,6 @@
 ---
 tags: [area]
-last_verified_commit: 2d3b1fd
+last_verified_commit: 0067fb3
 ---
 
 # Charges
@@ -29,7 +29,18 @@ topic (3 partitions) before its first send, also when Kafka was away at start.
 `ChargeCreatedListener` hands each message to `ProcessCharge`, which leaves a final charge alone,
 saves `PROCESSING`, asks the provider for the code (the charge id), asks it to charge only if it
 knows nothing, and saves `SUCCEEDED` or `FAILED` with the provider's reference. No transaction is
-open during the call. A failure is logged and the message comes back every second, holding its
-partition.
+open during the call. A failure is logged.
+
+## When it fails
+
+- Alone: `RetryConfiguration` moves the message to `charge.created-retry-0` to `-5`, one per wait
+  (`charge.retry.waits`); then `charge.created-dlt`, where `giveUp` writes `parked_charge`. An
+  unreadable message goes there at once.
+- Provider down: `GuardedPaymentProvider` throws `ProviderUnavailableException`, which is redelivered
+  in place every second and moves to no topic.
+- Nothing moving it: `RequeueStuck`, every 5 minutes, claims charges by `last_attempt_at` and writes
+  a new outbox event.
+- Operator: `OperatorController` lists and replays through `Replays`. `ApiKeyFilter` tells the two
+  kinds of key apart and `KeyKindInterceptor` matches them to the controller.
 
 The provider is the `provider` module: it takes money once per code and fails on purpose.

@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.5 (growing waits, dead letters, replay), Tier M, on branch `feat/retries`: the plan is approved and the tasks are in progress. Plan: [`../stages/1.5-retries/technical.md`](../stages/1.5-retries/technical.md).
+Stage 1.5 (growing waits, dead letters, replay), Tier M, on branch `feat/retries`: implemented, not pushed. Plan: [`../stages/1.5-retries/technical.md`](../stages/1.5-retries/technical.md).
 
 Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider and its consumer (zushw/charge-service#4). Nothing is deployed.
 
@@ -30,7 +30,7 @@ None.
 
 ## Uncorrected findings
 
-The findings of Stages 1.2 to 1.4 are in the Post-execution section of their plans.
+The findings of Stages 1.2 to 1.5 are in the Post-execution section of their plans.
 
 ## Pointers
 
