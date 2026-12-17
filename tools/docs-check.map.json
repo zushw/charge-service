@@ -28,11 +28,11 @@
     "                     command, route or commit that no longer exists), dated, not hidden."
   ],
   "areas": {
-    "_example": {
-      "description": "one area of the system in one line",
-      "code": ["src/<area>"],
-      "docs": ["vault/<area>.md", "docs/<area>/"],
-      "limit": 25,
+    "charges": {
+      "description": "creating and reading charges",
+      "code": ["service/src/main"],
+      "docs": ["vault/charges.md"],
+      "limit": 10,
       "owner": "whoever closes the next Stage of this area"
     }
   },

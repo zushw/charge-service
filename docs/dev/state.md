@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.2 (charges API), Tier M, on branch `feat/charges-api`: the plan is approved and the tasks are in progress. Plan: [`../stages/1.2-charges-api/technical.md`](../stages/1.2-charges-api/technical.md).
+Stage 1.2 (charges API), Tier M, on branch `feat/charges-api`: implemented, not pushed. Plan: [`../stages/1.2-charges-api/technical.md`](../stages/1.2-charges-api/technical.md).
 
 Merged into develop on 2026-12-17 (afa8fa8): Stage 1.1, the foundation (zushw/charge-service#1). Nothing is deployed.
 
@@ -34,10 +34,7 @@ None.
 
 ## Uncorrected findings
 
-<!-- Each finding a Stage left behind, with where it will be treated (a `DEFECT` rule, a pending
-     decision, an issue). "None" is an answer; the absence of this section is not. -->
-
-None.
+The findings of Stage 1.2 are in the Post-execution section of its plan.
 
 ## Pointers
 

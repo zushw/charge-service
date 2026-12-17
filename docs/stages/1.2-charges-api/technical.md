@@ -9,18 +9,18 @@ client creates and reads its own charges, and repeating a creation request creat
 
 | # | Task | Status | Commit |
 |---|---|---|---|
-| 1 | money and charge in the domain | pending | — |
-| 2 | charge table and repository | pending | — |
-| 3 | create and read use cases, with idempotency | pending | — |
-| 4 | API key per client | pending | — |
-| 5 | HTTP routes and error bodies | pending | — |
-| 6 | concurrent requests with one idempotency key | pending | — |
-| 7 | named start failure, local client, README | pending | — |
-| 8 | audit and documentation closing | pending | — |
+| 1 | money and charge in the domain | done | f31571f |
+| 2 | charge table and repository | done | c294269 |
+| 3 | create and read use cases, with idempotency | done | f52e56d |
+| 4 | API key per client | done | e3cd53e |
+| 5 | HTTP routes and error bodies | done | b8a24e0 |
+| 6 | concurrent requests with one idempotency key | done | 92673c6 |
+| 7 | named start failure, local client, README | done | 070ee7c |
+| 8 | audit and documentation closing | done | — |
 
 **Decisions closed after approval:** —
-**`[deviation]` / `[finding]` accumulated:** —
-**Waiting on the human:** —
+**`[deviation]` / `[finding]` accumulated:** see Post-execution.
+**Waiting on the human:** permission to push and open the pull request.
 
 ## Problem
 
@@ -67,13 +67,13 @@ Proposed here, locked by the approval of this plan:
 
 ## Acceptance criteria
 
-- [ ] An amount of zero, negative, or with too many places for its currency is refused — task 1
-- [ ] A created charge is read back with the same amount and currency — tasks 2, 5
-- [ ] Repeating a creation returns the same charge and leaves one row — tasks 3, 5
-- [ ] The same key with a different body answers 422 — tasks 3, 5
-- [ ] No valid API key answers 401; another client's charge answers 404 — tasks 4, 5
-- [ ] Concurrent requests with one key leave one row; the others get 201 or 409 — task 6
-- [ ] A missing database variable stops the start with a message naming it — task 7
+- [x] An amount of zero, negative, or with too many places for its currency is refused — task 1
+- [x] A created charge is read back with the same amount and currency — tasks 2, 5
+- [x] Repeating a creation returns the same charge and leaves one row — tasks 3, 5
+- [x] The same key with a different body answers 422 — tasks 3, 5
+- [x] No valid API key answers 401; another client's charge answers 404 — tasks 4, 5
+- [x] Concurrent requests with one key leave one row; the others get 201 or 409 — task 6
+- [x] A missing database variable stops the start with a message naming it — task 7
 
 ## Audit pre-flight
 
@@ -113,3 +113,16 @@ Business rules for idempotency and money, the vault map, README, the state board
 - `ApplicationStartIT` lists the applied migrations → task 2 updates it.
 
 ## Post-execution
+
+- `[decision]` a finished request is replayed without the lock, so two retries of it never get 409.
+- `[deviation]` the audit found that half a surrogate pair was accepted in a description; fixed in
+  a7769bd. The unit tests ran after that fix; the integration tests last ran at 070ee7c.
+- `[deviation]` the audit ran in this session only; no clean-context review.
+- `[finding]` the service was not exercised over a real port with the `local` profile: port 5433 was
+  taken by another container and then Docker stopped answering. The local seed is unproven.
+- `[finding]` an unexpected error (the database down) answers 500 in Spring's format, not problem+json
+  → Stage 1.6.
+- `[finding]` the request body has no size limit → Stage 1.6.
+- `[finding]` `test-baseline.json` still lists the cases of Stage 1.1 → next run with Docker.
+- `[finding]` a replay rebuilds the answer from the row: once 1.4 changes status, it must still answer
+  `PENDING`, as the first answer did → Stage 1.4.
