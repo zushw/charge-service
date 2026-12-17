@@ -24,6 +24,11 @@ spring:
         request.timeout.ms: 3000
         default.api.timeout.ms: 3000
 
+charge:
+  provider:
+    url: ${PROVIDER_URL}
+    timeout: 2s
+
 logging:
   structured:
     format:

@@ -1,4 +1,7 @@
 # Tests call the publisher themselves; OutboxScheduleIT turns the schedule on.
 charge:
+  provider:
+    # Nothing listens here; a test that charges starts a provider and points to it.
+    url: http://localhost:1
   outbox:
     schedule: false
