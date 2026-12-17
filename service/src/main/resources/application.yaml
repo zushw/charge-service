@@ -18,11 +18,22 @@ spring:
         request.timeout.ms: 3000
         delivery.timeout.ms: 5000
         linger.ms: 0
+    consumer:
+      group-id: charge-service
+      # A group that has never read starts at the beginning: nothing announced is skipped.
+      auto-offset-reset: earliest
+      # Each message waits for the provider, so few are taken at a time.
+      max-poll-records: 10
     admin:
       operation-timeout: 3s
       properties:
         request.timeout.ms: 3000
         default.api.timeout.ms: 3000
+
+charge:
+  provider:
+    url: ${PROVIDER_URL}
+    timeout: 2s
 
 logging:
   structured:

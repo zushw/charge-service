@@ -17,9 +17,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcCharges implements Charges {
 
-    private static final String SELECT = """
+    private static final String SELECT_ANY = """
             select id, client_id, amount, currency, description, status, created_at, request_hash
-            from charge where client_id = ?""";
+            from charge""";
+    private static final String SELECT = SELECT_ANY + " where client_id = ?";
 
     private final JdbcClient jdbc;
 
@@ -63,6 +64,30 @@ class JdbcCharges implements Charges {
                 .params(clientId, idempotencyKey)
                 .query((row, n) -> new Stored(charge(row), row.getString("request_hash")))
                 .optional();
+    }
+
+    @Override
+    public Optional<Charge> findToProcess(UUID id) {
+        return jdbc.sql(SELECT_ANY + " where id = ?")
+                .param(id)
+                .query((row, n) -> charge(row))
+                .optional();
+    }
+
+    @Override
+    public boolean markProcessing(UUID id) {
+        return jdbc.sql("update charge set status = 'PROCESSING' where id = ? and status in ('PENDING', 'PROCESSING')")
+                .param(id)
+                .update() == 1;
+    }
+
+    @Override
+    public boolean finish(UUID id, ChargeStatus result, String providerReference, String declineReason) {
+        return jdbc.sql("""
+                update charge set status = ?, provider_reference = ?, decline_reason = ?
+                where id = ? and status = 'PROCESSING'""")
+                .params(result.name(), providerReference, declineReason, id)
+                .update() == 1;
     }
 
     private static Charge charge(ResultSet row) throws SQLException {

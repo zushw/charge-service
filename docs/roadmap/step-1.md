@@ -17,8 +17,8 @@ with tests that reproduce each failure.
 |---|---|---|---|---|
 | **1.1** | foundation | M | ✅ merged | the service starts, migrates its database, logs JSON and is verified by CI |
 | **1.2** | charges-api | M | ✅ merged | a client creates and reads charges, and a repeated request creates nothing |
-| **1.3** | outbox | M | ✅ done, not merged | the creation event is written with the charge and reaches Kafka |
-| **1.4** | provider | M | pending | an unreliable fake provider is charged at most once per charge |
+| **1.3** | outbox | M | ✅ merged | the creation event is written with the charge and reaches Kafka |
+| **1.4** | provider | M | ✅ done, not merged | an unreliable fake provider is charged at most once per charge |
 | **1.5** | retries | M | pending | failures wait, retry, dead-letter and can be replayed; stuck charges are found |
 | **1.6** | observability | M | pending | metrics, traces and a dashboard show where each charge is |
 | **1.7** | load | M | pending | a k6 result before and after one optimisation |

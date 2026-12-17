@@ -3,22 +3,25 @@
 A charge service that never processes the same charge twice, under request retries, crashes halfway
 and messages delivered twice.
 
-**Status:** clients create and read charges, a repeated request creates nothing, and every committed
-charge is announced on Kafka. Nothing charges it yet: the provider and retries are not built. The
-plan is in [`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
+**Status:** clients create and read charges, a repeated request creates nothing, every committed
+charge is announced on Kafka and taken to a fake, unreliable provider at most once. Growing waits,
+dead letters and metrics are not built yet. The plan is in
+[`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
 
 ## Run it
 
-Needs JDK 21 and Docker.
+Needs JDK 21 and Docker. Two programs: the service and the fake provider.
 
 ```bash
 docker compose up -d
-./mvnw -pl service spring-boot:run -Dspring-boot.run.profiles=local
+./mvnw -q -DskipTests package
+java -jar provider/target/fake-provider-exec.jar
+java -jar service/target/charge-service.jar --spring.profiles.active=local   # in another terminal
 curl http://localhost:8080/actuator/health
 ```
 
-Without the `local` profile the service needs `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and
-`KAFKA_BOOTSTRAP_SERVERS`
+Without the `local` profile the service needs `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
+`KAFKA_BOOTSTRAP_SERVERS` and `PROVIDER_URL`
 (see [`.env.example`](.env.example)); a missing one stops the start and is named.
 
 ## Use it
@@ -59,6 +62,18 @@ docker compose stop kafka
 docker compose exec postgres psql -U charges -d charges -c "select event_id, published_at, attempts, last_error from outbox"
 docker compose start kafka
 ```
+
+## Processing
+
+A consumer takes each announced charge to the provider: `PENDING`, `PROCESSING`, then `SUCCEEDED`
+or `FAILED` (declined). It saves `PROCESSING` first, asks the provider whether it already knows the
+charge, and only then asks it to charge. A final status never changes.
+
+The fake provider fails on purpose. The shares, from 0 to 1, come from `PROVIDER_ERROR_SHARE`,
+`PROVIDER_LOST_ANSWER_SHARE`, `PROVIDER_SLOW_SHARE` and `PROVIDER_DECLINE_SHARE`; it keeps its
+payments in memory, so restarting it forgets them.
+
+A message that keeps failing is retried every second and holds the ones behind it in its partition.
 
 ## Test it
 
