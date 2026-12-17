@@ -20,7 +20,7 @@ client creates and reads its own charges, and repeating a creation request creat
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
-**Waiting on the human:** the merge of the pull request.
+**Waiting on the human:** —
 
 ## Problem
 
@@ -118,8 +118,8 @@ Business rules for idempotency and money, the vault map, README, the state board
 - `[deviation]` the audit found that half a surrogate pair was accepted in a description; fixed in
   a7769bd. The unit tests ran after that fix; the integration tests last ran at 070ee7c.
 - `[deviation]` the audit ran in this session only; no clean-context review.
-- `[finding]` the service was not exercised over a real port with the `local` profile: port 5433 was
-  taken by another container and then Docker stopped answering. The local seed is unproven.
+- `[decision]` run for real on 2026-12-17 with the `local` profile, against a database on another
+  port: create, repeat, other values, read and no key answered 201, 201, 422, 200 and 401.
 - `[finding]` an unexpected error (the database down) answers 500 in Spring's format, not problem+json
   → Stage 1.6.
 - `[finding]` the request body has no size limit → Stage 1.6.
