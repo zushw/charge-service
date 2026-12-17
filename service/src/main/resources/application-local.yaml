@@ -1,0 +1,6 @@
+# Values of the throwaway database in compose.yaml. Active only with the `local` profile.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/charges
+    username: charges
+    password: charges

@@ -1,0 +1,25 @@
+{
+  "_readMe": [
+    "Declared exceptions of docs-check. Each one carries the reason AND what would make it leave,",
+    "because an exception with no exit condition is a hidden finding. If `leavesWhen` has already",
+    "happened, the entry leaves and the violation reappears — that is how this file does not",
+    "become a drawer. The gate prints every declared exception that no violation used.",
+    "",
+    "Matching is by SUBSTRING on the check's key (a case name, or a file path). The optional",
+    "`containing` narrows the exception to the line that holds that text, so a per-file exception",
+    "excuses one thing and not the whole file.",
+    "",
+    "Shape: { \"<check-name>\": [ { \"pattern\": \"…\", \"reason\": \"…\", \"leavesWhen\": \"…\", \"containing\": \"…\" } ] }",
+    "",
+    "A TRUE finding does not go here — a document citing a route or command that no longer exists is",
+    "registered as dated debt in docs-check.map.json under knownDeadCitations, where it stays visible."
+  ],
+  "dated-marker": [
+    {
+      "pattern": "docs/roadmap.md",
+      "containing": "merged, and no longer blocked",
+      "reason": "The seeded roadmap's comment explains the status vocabulary roadmap-vs-plan reads, with a dated example of a DONE cell. It is an example, not a pending item.",
+      "leavesWhen": "the example in the comment is removed or stops carrying both a date and a marker word"
+    }
+  ]
+}

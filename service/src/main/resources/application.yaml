@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: charge-service
+  datasource:
+    # No defaults on purpose: a missing variable stops the start instead of reaching a wrong database.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
