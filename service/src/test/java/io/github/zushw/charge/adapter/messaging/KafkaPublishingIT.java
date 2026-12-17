@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -21,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.kafka.core.KafkaTemplate;
 
 @SpringBootTest
 @Import(Containers.class)
@@ -31,6 +34,12 @@ class KafkaPublishingIT {
 
     @Autowired
     OutboxPublisher publisher;
+
+    @Autowired
+    KafkaTemplate<Object, Object> template;
+
+    @Autowired
+    KafkaAdmin admin;
 
     @Autowired
     JdbcClient jdbc;
@@ -69,6 +78,22 @@ class KafkaPublishingIT {
 
         assertThat(publisher.publishPending()).isOne();
         assertThat(messagesOf(charge)).isNotEmpty();
+    }
+
+    /** Kafka may be away when the service starts, and would then create the topic on its own terms. */
+    @Test
+    void createsTheTopicAsDeclaredBeforeTheFirstSend() throws Exception {
+        try (var client = Admin.create(Map.<String, Object>of("bootstrap.servers", Containers.KAFKA.getBootstrapServers()))) {
+            client.deleteTopics(List.of("charge.created")).all().get();
+            while (client.listTopics().names().get().contains("charge.created")) {
+                Thread.sleep(100);
+            }
+
+            new KafkaEventSender(template, admin).send(UUID.randomUUID(), "{}");
+
+            var topic = client.describeTopics(List.of("charge.created")).allTopicNames().get().get("charge.created");
+            assertThat(topic.partitions()).hasSize(3);
+        }
     }
 
     private UUID create() {

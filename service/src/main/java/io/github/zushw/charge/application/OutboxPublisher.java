@@ -34,7 +34,7 @@ public class OutboxPublisher {
                 } catch (RuntimeException e) {
                     LOG.error("event {} of charge {} was not sent; it stays pending",
                             event.eventId(), event.chargeId(), e);
-                    outbox.markFailed(event.eventId(), e.toString());
+                    outbox.markFailed(event.eventId(), rootCause(e).toString());
                     // The next ones would most likely wait for the same broker.
                     break;
                 }
@@ -43,5 +43,13 @@ public class OutboxPublisher {
             }
             return sent;
         });
+    }
+
+    /** What went wrong underneath says more than the wrapper around it. */
+    private static Throwable rootCause(Throwable error) {
+        while (error.getCause() != null && error.getCause() != error) {
+            error = error.getCause();
+        }
+        return error;
     }
 }

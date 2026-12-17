@@ -24,7 +24,7 @@ class OutboxPublisherTest {
 
     private final OutboxPublisher publisher = new OutboxPublisher(outbox, (chargeId, payload) -> {
         if (chargeId.equals(refused)) {
-            throw new IllegalStateException("broker is away");
+            throw new IllegalStateException("not sent", new RuntimeException("broker is away"));
         }
         sent.add(chargeId);
     }, new Transactions() {

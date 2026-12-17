@@ -18,6 +18,11 @@ spring:
         request.timeout.ms: 3000
         delivery.timeout.ms: 5000
         linger.ms: 0
+    admin:
+      operation-timeout: 3s
+      properties:
+        request.timeout.ms: 3000
+        default.api.timeout.ms: 3000
 
 logging:
   structured:
