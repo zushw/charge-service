@@ -34,6 +34,8 @@ charge:
   provider:
     url: ${PROVIDER_URL}
     timeout: 2s
+    # How long it is left alone once taken as down.
+    pause: 30s
 
 logging:
   structured:
