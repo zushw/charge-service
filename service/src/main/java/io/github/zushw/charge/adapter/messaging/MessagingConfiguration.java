@@ -8,6 +8,7 @@ import io.github.zushw.charge.application.PaymentProvider;
 import io.github.zushw.charge.application.ProcessCharge;
 import io.github.zushw.charge.application.Transactions;
 import java.time.Clock;
+import java.util.Map;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -38,7 +39,10 @@ class MessagingConfiguration {
      */
     @Bean
     CommonErrorHandler retryUntilItWorks() {
-        return new DefaultErrorHandler(new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS));
+        var handler = new DefaultErrorHandler(new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS));
+        // By default Spring gives some failures a single attempt and moves on.
+        handler.setClassifications(Map.of(), true);
+        return handler;
     }
 
     @Bean

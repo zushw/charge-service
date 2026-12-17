@@ -21,8 +21,11 @@ import org.apache.kafka.clients.admin.OffsetSpec;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -34,6 +37,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(properties = {"charge.outbox.schedule=true", "spring.kafka.listener.auto-startup=true"})
 @Import(Containers.class)
 @DirtiesContext
+@ExtendWith(OutputCaptureExtension.class)
 class ChargeProcessingIT {
 
     private static FakeProvider provider = start(0);
@@ -96,13 +100,14 @@ class ChargeProcessingIT {
     }
 
     @Test
-    void chargesOnceWhenTheAnswerIsLost() {
+    void chargesOnceWhenTheAnswerIsLost(CapturedOutput output) {
         provider.failNext(Fault.LOST_ANSWER);
 
         var id = create();
 
         await(() -> status(id) == ChargeStatus.SUCCEEDED);
         assertThat(provider.requestsToCharge(id.toString())).isOne();
+        assertThat(output).contains("charge " + id + " was not processed; it will be tried again");
     }
 
     @Test
