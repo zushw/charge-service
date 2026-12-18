@@ -10,9 +10,9 @@
 
 ## In flight
 
-Stage 1.4 (unreliable provider and consumer), Tier M, on branch `feat/provider`: implemented, pushed with its pull request into `develop` open and not merged. Plan: [`../stages/1.4-provider/technical.md`](../stages/1.4-provider/technical.md).
+Stage 1.5 (growing waits, dead letters, replay), Tier M, on branch `feat/retries`: implemented, pushed on 2026-12-18 and open as zushw/charge-service#5, waiting for its checks and the owner's merge. Plan: [`../stages/1.5-retries/technical.md`](../stages/1.5-retries/technical.md).
 
-Merged into develop on 2026-12-17 (d4a974d): Stage 1.3, the outbox (zushw/charge-service#3). Nothing is deployed.
+Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider and its consumer (zushw/charge-service#4). Nothing is deployed.
 
 ## Deploy obligations
 
@@ -30,7 +30,7 @@ None.
 
 ## Uncorrected findings
 
-The findings of Stages 1.2 to 1.4 are in the Post-execution section of their plans.
+The findings of Stages 1.2 to 1.5 are in the Post-execution section of their plans.
 
 ## Pointers
 

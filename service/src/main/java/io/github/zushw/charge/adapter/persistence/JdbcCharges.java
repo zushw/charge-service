@@ -6,9 +6,11 @@ import io.github.zushw.charge.domain.ChargeStatus;
 import io.github.zushw.charge.domain.Money;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Currency;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -76,7 +78,7 @@ class JdbcCharges implements Charges {
 
     @Override
     public boolean markProcessing(UUID id) {
-        return jdbc.sql("update charge set status = 'PROCESSING' where id = ? and status in ('PENDING', 'PROCESSING')")
+        return jdbc.sql("update charge set status = 'PROCESSING', last_attempt_at = now() where id = ? and status in ('PENDING', 'PROCESSING')")
                 .param(id)
                 .update() == 1;
     }
@@ -88,6 +90,25 @@ class JdbcCharges implements Charges {
                 where id = ? and status = 'PROCESSING'""")
                 .params(result.name(), providerReference, declineReason, id)
                 .update() == 1;
+    }
+
+    @Override
+    public List<Charge> claimStuck(Instant idleSince, Instant at, int limit) {
+        return jdbc.sql("""
+                update charge set last_attempt_at = ?
+                where id in (
+                    select c.id from charge c
+                    where c.status in ('PENDING', 'PROCESSING')
+                      and coalesce(c.last_attempt_at, c.created_at) < ?
+                      and not exists (select 1 from parked_charge p where p.charge_id = c.id)
+                      and not exists (select 1 from outbox o where o.charge_id = c.id and o.published_at is null)
+                    order by coalesce(c.last_attempt_at, c.created_at)
+                    limit ?
+                    for update skip locked)
+                returning id, client_id, amount, currency, description, status, created_at""")
+                .params(at.atOffset(ZoneOffset.UTC), idleSince.atOffset(ZoneOffset.UTC), limit)
+                .query((row, n) -> charge(row))
+                .list();
     }
 
     private static Charge charge(ResultSet row) throws SQLException {

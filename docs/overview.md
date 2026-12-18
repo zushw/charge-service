@@ -31,8 +31,10 @@ Programs holding an API key of their own.
 
 **Charges.** A client creates a charge and reads it back. Repeating a creation creates nothing.
 
+**Operation.** An operator, with a key of their own, lists the charges given up on and replays them.
+
 ## 4. What it is not, yet
 
-The provider is fake. There are no growing waits, dead letters or metrics yet.
+The provider is fake. There are no metrics, traces or dashboard yet.
 
 ## 5. Questions to the owner

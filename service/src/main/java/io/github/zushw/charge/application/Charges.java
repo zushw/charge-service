@@ -2,6 +2,8 @@ package io.github.zushw.charge.application;
 
 import io.github.zushw.charge.domain.Charge;
 import io.github.zushw.charge.domain.ChargeStatus;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,13 @@ public interface Charges {
 
     /** Records the provider's answer on a charge being processed; false when it was not. */
     boolean finish(UUID id, ChargeStatus result, String providerReference, String declineReason);
+
+    /**
+     * Claims, until the current transaction ends, charges to be announced again: no final status, no
+     * movement since {@code idleSince}, not parked and no event still waiting to be sent. Claiming
+     * one counts as movement at {@code at}.
+     */
+    List<Charge> claimStuck(Instant idleSince, Instant at, int limit);
 
     record Stored(Charge charge, String requestHash) {
     }

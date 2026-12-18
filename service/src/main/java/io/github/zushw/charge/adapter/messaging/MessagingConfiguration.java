@@ -6,17 +6,17 @@ import io.github.zushw.charge.application.Outbox;
 import io.github.zushw.charge.application.OutboxPublisher;
 import io.github.zushw.charge.application.PaymentProvider;
 import io.github.zushw.charge.application.ProcessCharge;
+import io.github.zushw.charge.application.ProviderHealth;
+import io.github.zushw.charge.application.RequeueStuck;
 import io.github.zushw.charge.application.Transactions;
 import java.time.Clock;
-import java.util.Map;
+import java.time.Duration;
 import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
-import org.springframework.kafka.listener.CommonErrorHandler;
-import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.scheduling.annotation.EnableScheduling;
-import org.springframework.util.backoff.FixedBackOff;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
@@ -29,20 +29,15 @@ class MessagingConfiguration {
     }
 
     @Bean
-    ProcessCharge processCharge(Charges charges, PaymentProvider provider) {
-        return new ProcessCharge(charges, provider);
+    ProcessCharge processCharge(Charges charges, PaymentProvider provider,
+            @Value("${charge.processing.give-up-after}") Duration giveUpAfter) {
+        return new ProcessCharge(charges, provider, Clock.systemUTC(), giveUpAfter);
     }
 
-    /**
-     * A message that fails is tried again every second without end: it holds the ones behind it in
-     * its partition, and none is skipped.
-     */
     @Bean
-    CommonErrorHandler retryUntilItWorks() {
-        var handler = new DefaultErrorHandler(new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS));
-        // By default Spring gives some failures a single attempt and moves on.
-        handler.setClassifications(Map.of(), true);
-        return handler;
+    RequeueStuck requeueStuck(Charges charges, Outbox outbox, Transactions transactions, ProviderHealth health,
+            @Value("${charge.stuck.after}") Duration idle) {
+        return new RequeueStuck(charges, outbox, transactions, health, Clock.systemUTC(), idle);
     }
 
     @Bean

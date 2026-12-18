@@ -4,8 +4,8 @@ A charge service that never processes the same charge twice, under request retri
 and messages delivered twice.
 
 **Status:** clients create and read charges, a repeated request creates nothing, every committed
-charge is announced on Kafka and taken to a fake, unreliable provider at most once. Growing waits,
-dead letters and metrics are not built yet. The plan is in
+charge is taken to a fake, unreliable provider at most once, failures wait and retry, and what is
+given up on can be replayed. Metrics and traces are not built yet. The plan is in
 [`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
 
 ## Run it
@@ -21,7 +21,8 @@ curl http://localhost:8080/actuator/health
 ```
 
 Without the `local` profile the service needs `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`,
-`KAFKA_BOOTSTRAP_SERVERS` and `PROVIDER_URL`
+`KAFKA_BOOTSTRAP_SERVERS`, `PROVIDER_URL` and
+`OPERATOR_API_KEY` (at least 32 characters)
 (see [`.env.example`](.env.example)); a missing one stops the start and is named.
 
 ## Use it
@@ -73,7 +74,38 @@ The fake provider fails on purpose. The shares, from 0 to 1, come from `PROVIDER
 `PROVIDER_LOST_ANSWER_SHARE`, `PROVIDER_SLOW_SHARE` and `PROVIDER_DECLINE_SHARE`; it keeps its
 payments in memory, so restarting it forgets them.
 
-A message that keeps failing is retried every second and holds the ones behind it in its partition.
+## When something fails
+
+**One charge.** It moves to a retry topic and waits 5 s, 30 s, 2 min, 10 min, 20 min and 25 min,
+about an hour, without holding the others. After the last attempt it goes to the dead letter topic,
+is recorded as parked and stays `PROCESSING`: whether money was taken is unknown.
+
+**The provider.** When at least 5 of the last 10 calls fail it is taken as down for 30 s; 3 calls
+are then tried and 2 have to answer. Meanwhile messages stay where they are and spend no attempt.
+Only silence, errors of its own and "too many requests" count against it: a refusal of one request
+(the 4xx family) is an answer, and the charge is what failed. A message held up like this for more
+than an hour (`charge.processing.give-up-after`) is given up on and its charge is parked, to be
+replayed once the provider is back. If the database cannot record a parked charge, that is retried
+every second; and the topics are checked every 10 s after the start until Kafka has them with 3
+partitions.
+
+**A charge nothing is moving.** Without a final status and untouched for 30 minutes, not parked and
+not waiting to be sent, it is announced again. The search runs every 5 minutes.
+
+## Replay what was given up on
+
+With the operator key, which clients do not have (the value below is the local profile's):
+
+```bash
+AUTH='Authorization: Bearer local-operator-key-for-development-only'
+curl -H "$AUTH" http://localhost:8080/v1/operator/parked
+curl -X POST -H "$AUTH" http://localhost:8080/v1/operator/parked/<charge id>/replay
+curl -X POST -H "$AUTH" http://localhost:8080/v1/operator/parked/replay   # all of them
+```
+
+To see it without waiting an hour, start the service with
+`--charge.retry.waits=1s,1s,1s,1s,1s,1s`, start the provider with `PROVIDER_ERROR_SHARE=1`, create
+one charge, then restart the provider and replay.
 
 ## Test it
 

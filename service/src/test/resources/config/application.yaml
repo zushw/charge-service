@@ -4,8 +4,18 @@ spring:
     listener:
       auto-startup: false
 charge:
+  operator:
+    api-key: test-operator-key-of-32-characters
   provider:
     # Nothing listens here; a test that charges starts a provider and points to it.
     url: http://localhost:1
+    pause: 500ms
+  processing:
+    # A test about the limit sets its own.
+    give-up-after: 1h
+  retry:
+    waits: 500ms,500ms,500ms,500ms,500ms,500ms
   outbox:
+    schedule: false
+  stuck:
     schedule: false

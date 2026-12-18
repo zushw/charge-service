@@ -67,10 +67,10 @@ rule over metadata) · `worker` (idempotency, lock, redelivery) · `conc` (concu
 
 ## 3. Scoreboard
 
-**13 rules** in total — recount with `grep -c '^| BR-' docs/business-rules/[1-8]*.md`.
+**20 rules** in total — recount with `grep -c '^| BR-' docs/business-rules/[1-8]*.md`.
 
 | File | Rules |
 |---|---|
 | [`10-charges.md`](10-charges.md) | 5 |
 | [`20-events.md`](20-events.md) | 4 |
-| [`30-processing.md`](30-processing.md) | 4 |
+| [`30-processing.md`](30-processing.md) | 11 |

@@ -9,5 +9,8 @@ spring:
   flyway:
     locations: classpath:db/migration,classpath:db/local
 charge:
+  operator:
+    # Development only, like the local client key.
+    api-key: local-operator-key-for-development-only
   provider:
     url: http://localhost:8081

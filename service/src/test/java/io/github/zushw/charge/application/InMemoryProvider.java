@@ -12,14 +12,21 @@ class InMemoryProvider implements PaymentProvider {
     int requestsToCharge;
     boolean declines;
     boolean losesTheNextAnswer;
+    boolean unavailable;
 
     @Override
     public Optional<Answer> find(UUID code) {
+        if (unavailable) {
+            throw new ProviderUnavailableException(new IllegalStateException("no answer"));
+        }
         return Optional.ofNullable(taken.get(code));
     }
 
     @Override
     public Answer charge(UUID code, Money money) {
+        if (unavailable) {
+            throw new ProviderUnavailableException(new IllegalStateException("no answer"));
+        }
         requestsToCharge++;
         var answer = taken.computeIfAbsent(code,
                 c -> new Answer(!declines, "p-" + c, declines ? "insufficient funds" : null));
