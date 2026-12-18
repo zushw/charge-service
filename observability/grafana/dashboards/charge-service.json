@@ -270,7 +270,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(charge_parked_total)",
+          "expr": "sum(charge_parked_total) or vector(0)",
           "legendFormat": ""
         }
       ],
