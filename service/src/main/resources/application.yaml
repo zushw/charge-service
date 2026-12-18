@@ -59,7 +59,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        # The numbers carry no charge, client or amount: only counts and times.
+        include: health,prometheus
   endpoint:
     health:
       probes:

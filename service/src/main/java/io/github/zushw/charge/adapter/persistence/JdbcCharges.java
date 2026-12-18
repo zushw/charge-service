@@ -4,6 +4,7 @@ import io.github.zushw.charge.application.Charges;
 import io.github.zushw.charge.domain.Charge;
 import io.github.zushw.charge.domain.ChargeStatus;
 import io.github.zushw.charge.domain.Money;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -25,9 +26,11 @@ class JdbcCharges implements Charges {
     private static final String SELECT = SELECT_ANY + " where client_id = ?";
 
     private final JdbcClient jdbc;
+    private final MeterRegistry meters;
 
-    JdbcCharges(JdbcClient jdbc) {
+    JdbcCharges(JdbcClient jdbc, MeterRegistry meters) {
         this.jdbc = jdbc;
+        this.meters = meters;
     }
 
     @Override
@@ -50,6 +53,8 @@ class JdbcCharges implements Charges {
                         charge.status().name(), idempotencyKey, requestHash,
                         charge.createdAt().atOffset(ZoneOffset.UTC))
                 .update();
+        // Counted at the insert: a rollback of the same transaction would not take it back.
+        meters.counter("charge.accepted").increment();
     }
 
     @Override
@@ -85,11 +90,15 @@ class JdbcCharges implements Charges {
 
     @Override
     public boolean finish(UUID id, ChargeStatus result, String providerReference, String declineReason) {
-        return jdbc.sql("""
+        boolean finished = jdbc.sql("""
                 update charge set status = ?, provider_reference = ?, decline_reason = ?
                 where id = ? and status = 'PROCESSING'""")
                 .params(result.name(), providerReference, declineReason, id)
                 .update() == 1;
+        if (finished) {
+            meters.counter("charge.finished", "status", result.name()).increment();
+        }
+        return finished;
     }
 
     @Override
