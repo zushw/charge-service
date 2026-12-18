@@ -154,12 +154,12 @@ ADR on retries and outage detection, business rules for processing, the vault no
 - `[finding]` the exception that gives up carries no cause: the listener's error handling looks
   through causes and, finding the unavailable provider, retried in place for ever. Shown by the
   end-to-end case (the same charge called 56 times past the limit).
-- `[finding]` confirmed by a test, not fixed: while the database refuses to record a parked charge,
-  the final step is redelivered with no pause, 283 times in 3 s (the case is kept out of the
-  repository while red).
-- `[finding]` confirmed by a real run, not fixed: with Kafka away when the service starts, the main
-  topic and four retry topics are created with 1 partition instead of 3; the charges themselves are
-  not lost (28 of 30 succeeded, 2 declined, none parked).
+- `[finding]` while the database refused to record a parked charge, the final step was redelivered
+  with no pause, 283 times in 3 s. Fixed: the failure is retried in place every second.
+- `[finding]` with Kafka away when the service started, the main topic and four retry topics were
+  made with 1 partition instead of 3; the charges were not lost (28 of 30 succeeded, 2 declined,
+  none parked). Fixed: a schedule asks the administration again every 10 s until it succeeds. Not
+  run end to end with a Kafka that starts late; who made the topics is inferred from the counts.
 - `[finding]` a failure of the provider that belongs to one charge alone (a 5xx for it only) is not
   separated from an outage; the hour bounds it.
 - `[finding]` the parked list and "replay all" stop at 1000; the operator routes have no throttle.

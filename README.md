@@ -85,7 +85,9 @@ are then tried and 2 have to answer. Meanwhile messages stay where they are and 
 Only silence, errors of its own and "too many requests" count against it: a refusal of one request
 (the 4xx family) is an answer, and the charge is what failed. A message held up like this for more
 than an hour (`charge.processing.give-up-after`) is given up on and its charge is parked, to be
-replayed once the provider is back.
+replayed once the provider is back. If the database cannot record a parked charge, that is retried
+every second; and the topics are checked every 10 s after the start until Kafka has them with 3
+partitions.
 
 **A charge nothing is moving.** Without a final status and untouched for 30 minutes, not parked and
 not waiting to be sent, it is announced again. The search runs every 5 minutes.
