@@ -3,6 +3,7 @@ package io.github.zushw.charge.adapter.messaging;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.zushw.charge.Containers;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -28,7 +29,16 @@ class TopicsInPlaceIT {
 
             assertThat(new TopicsInPlace(adminFor(BROKER, wanted)).ensure()).isTrue();
 
-            var found = admin.describeTopics(List.of(made, missing)).allTopicNames().get();
+            // The broker shows new partitions a moment after it accepted them.
+            long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+            Map<String, org.apache.kafka.clients.admin.TopicDescription> found;
+            do {
+                found = admin.describeTopics(List.of(made, missing)).allTopicNames().get();
+                if (found.get(made).partitions().size() == 3 && found.get(missing).partitions().size() == 3) {
+                    break;
+                }
+                Thread.sleep(100);
+            } while (System.nanoTime() < deadline);
             assertThat(found.get(made).partitions()).hasSize(3);
             assertThat(found.get(missing).partitions()).hasSize(3);
         }
