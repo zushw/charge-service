@@ -2,6 +2,7 @@ package io.github.zushw.charge.adapter.provider;
 
 import io.github.zushw.charge.application.PaymentProvider;
 import io.github.zushw.charge.domain.Money;
+import io.micrometer.observation.ObservationRegistry;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Optional;
@@ -16,12 +17,17 @@ class HttpPaymentProvider implements PaymentProvider {
 
     /** {@code timeout} bounds both connecting and waiting for the answer. */
     HttpPaymentProvider(String url, Duration timeout) {
+        this(ObservationRegistry.NOOP, url, timeout);
+    }
+
+    /** With a real registry the calls are observed, so they become spans of the trace running. */
+    HttpPaymentProvider(ObservationRegistry observations, String url, Duration timeout) {
         var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(timeout)
                 .build());
         factory.setReadTimeout(timeout);
-        this.http = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        this.http = RestClient.builder().observationRegistry(observations).baseUrl(url).requestFactory(factory).build();
     }
 
     @Override

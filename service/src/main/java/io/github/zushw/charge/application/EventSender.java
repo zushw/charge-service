@@ -6,4 +6,9 @@ import java.util.UUID;
 public interface EventSender {
 
     void send(UUID chargeId, String payload);
+
+    /** Sends as part of the trace saved with the event; a sender that does not trace ignores it. */
+    default void send(UUID chargeId, String payload, String traceparent) {
+        send(chargeId, payload);
+    }
 }

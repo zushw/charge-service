@@ -30,7 +30,7 @@ public class OutboxPublisher {
             int sent = 0;
             for (var event : outbox.lockPending(BATCH)) {
                 try {
-                    sender.send(event.chargeId(), event.payload());
+                    sender.send(event.chargeId(), event.payload(), event.traceparent());
                 } catch (RuntimeException e) {
                     LOG.error("event {} of charge {} was not sent; it stays pending",
                             event.eventId(), event.chargeId(), e);
