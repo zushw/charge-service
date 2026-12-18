@@ -29,8 +29,9 @@ class MessagingConfiguration {
     }
 
     @Bean
-    ProcessCharge processCharge(Charges charges, PaymentProvider provider) {
-        return new ProcessCharge(charges, provider);
+    ProcessCharge processCharge(Charges charges, PaymentProvider provider,
+            @Value("${charge.processing.give-up-after}") Duration giveUpAfter) {
+        return new ProcessCharge(charges, provider, Clock.systemUTC(), giveUpAfter);
     }
 
     @Bean

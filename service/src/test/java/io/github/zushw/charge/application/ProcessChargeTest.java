@@ -6,7 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.zushw.charge.domain.Charge;
 import io.github.zushw.charge.domain.ChargeStatus;
 import io.github.zushw.charge.domain.Money;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -14,7 +17,11 @@ class ProcessChargeTest {
 
     private final InMemoryCharges charges = new InMemoryCharges();
     private final InMemoryProvider provider = new InMemoryProvider();
-    private final ProcessCharge processing = new ProcessCharge(charges, provider);
+    private static final Duration LIMIT = Duration.ofHours(1);
+    private static final Instant NOW = Instant.EPOCH.plus(Duration.ofHours(10));
+
+    private final ProcessCharge processing = new ProcessCharge(charges, provider,
+            Clock.fixed(NOW, ZoneOffset.UTC), LIMIT);
 
     @Test
     void chargesAPendingChargeAndRecordsTheApproval() {
@@ -64,6 +71,32 @@ class ProcessChargeTest {
         processing.process(UUID.randomUUID());
 
         assertThat(provider.requestsToCharge).isZero();
+    }
+
+    @Test
+    void givesUpWhenTheMessageIsOlderThanTheLimitAndTheProviderIsUnavailable() {
+        var id = pending();
+        provider.unavailable = true;
+
+        assertThatThrownBy(() -> processing.process(id, NOW.minus(LIMIT).minusSeconds(1))).isInstanceOf(GaveUpException.class)
+                .hasNoCause();
+    }
+
+    @Test
+    void keepsWaitingWhenTheMessageIsWithinTheLimitAndTheProviderIsUnavailable() {
+        var id = pending();
+        provider.unavailable = true;
+
+        assertThatThrownBy(() -> processing.process(id, NOW.minus(LIMIT))).isInstanceOf(ProviderUnavailableException.class);
+    }
+
+    @Test
+    void stillChargesAfterTheLimitWhenTheProviderAnswers() {
+        var id = pending();
+
+        processing.process(id, NOW.minus(LIMIT).minusSeconds(1));
+
+        assertThat(statusOf(id)).isEqualTo(ChargeStatus.SUCCEEDED);
     }
 
     private UUID pending() {

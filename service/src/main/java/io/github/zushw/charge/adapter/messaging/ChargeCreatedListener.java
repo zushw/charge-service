@@ -1,10 +1,12 @@
 package io.github.zushw.charge.adapter.messaging;
 
+import io.github.zushw.charge.application.GaveUpException;
 import io.github.zushw.charge.application.ParkedCharges;
 import io.github.zushw.charge.application.ProcessCharge;
 import io.github.zushw.charge.application.ProviderUnavailableException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
@@ -31,12 +33,13 @@ class ChargeCreatedListener {
     }
 
     @KafkaListener(topics = KafkaEventSender.TOPIC)
-    void on(String payload, @Header(name = KafkaHeaders.RECEIVED_KEY, required = false) String key) {
+    void on(String payload, @Header(name = KafkaHeaders.RECEIVED_KEY, required = false) String key,
+            @Header(KafkaHeaders.RECEIVED_TIMESTAMP) long arrivedAt) {
         var chargeId = chargeId(payload);
         try {
-            processing.process(chargeId);
-        } catch (ProviderUnavailableException e) {
-            // No line for each one: the change to down is what gets logged.
+            processing.process(chargeId, Instant.ofEpochMilli(arrivedAt));
+        } catch (ProviderUnavailableException | GaveUpException e) {
+            // No line for each one: the change to down is what gets logged, and giving up, below.
             throw e;
         } catch (RuntimeException e) {
             // The retries themselves are silent; this is what says a charge is waiting, and why.

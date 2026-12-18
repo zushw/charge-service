@@ -1,5 +1,6 @@
 package io.github.zushw.charge.adapter.messaging;
 
+import io.github.zushw.charge.application.GaveUpException;
 import io.github.zushw.charge.application.ProviderUnavailableException;
 import java.time.Duration;
 import java.util.List;
@@ -37,11 +38,15 @@ class RetryConfiguration extends RetryTopicConfigurationSupport {
                 .create(kafka);
     }
 
-    /** Spring gives some kinds of failure no second attempt; here only an unreadable message is one. */
+    /**
+     * Spring gives some kinds of failure no second attempt; here only what no retry can mend is one:
+     * an unreadable message, and a charge the provider's absence has held for too long.
+     */
     @Override
     protected void manageNonBlockingFatalExceptions(List<Class<? extends Throwable>> fatal) {
         fatal.clear();
         fatal.add(UnreadableMessageException.class);
+        fatal.add(GaveUpException.class);
     }
 
     /**

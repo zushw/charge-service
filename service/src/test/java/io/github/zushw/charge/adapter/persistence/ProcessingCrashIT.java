@@ -11,6 +11,8 @@ import io.github.zushw.charge.application.ProcessCharge;
 import io.github.zushw.charge.domain.Charge;
 import io.github.zushw.charge.domain.ChargeStatus;
 import io.github.zushw.charge.domain.Money;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
@@ -43,11 +45,11 @@ class ProcessingCrashIT {
         var requests = new AtomicInteger();
         var provider = remembering(requests);
 
-        var dying = new ProcessCharge(failingToFinish(), provider);
+        var dying = new ProcessCharge(failingToFinish(), provider, Clock.systemUTC(), Duration.ofHours(1));
         assertThatThrownBy(() -> dying.process(charge.id())).hasMessage("the process died here");
         assertThat(status(charge.id())).isEqualTo(ChargeStatus.PROCESSING);
 
-        new ProcessCharge(charges, provider).process(charge.id());
+        new ProcessCharge(charges, provider, Clock.systemUTC(), Duration.ofHours(1)).process(charge.id());
 
         assertThat(status(charge.id())).isEqualTo(ChargeStatus.SUCCEEDED);
         assertThat(requests).hasValue(1);

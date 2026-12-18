@@ -10,6 +10,9 @@ charge:
     # Nothing listens here; a test that charges starts a provider and points to it.
     url: http://localhost:1
     pause: 500ms
+  processing:
+    # A test about the limit sets its own.
+    give-up-after: 1h
   retry:
     waits: 500ms,500ms,500ms,500ms,500ms,500ms
   outbox:
