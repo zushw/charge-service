@@ -95,6 +95,23 @@ class OperatorApiIT {
         assertThat(announcements(second)).isOne();
     }
 
+    @Test
+    void takesTheOldestThousandAndLeavesTheRestForTheNextCall() throws Exception {
+        for (int i = 0; i < 1000; i++) {
+            park("x");
+        }
+        var youngest = park("y");
+
+        mvc.perform(asOperator(get(PARKED)))
+                .andExpect(jsonPath("$.length()").value(1000))
+                .andExpect(jsonPath("$[?(@.chargeId == '" + youngest + "')]").isEmpty());
+        mvc.perform(asOperator(post(PARKED + "/replay"))).andExpect(jsonPath("$.replayed").value(1000));
+        mvc.perform(asOperator(post(PARKED + "/replay"))).andExpect(jsonPath("$.replayed").value(1));
+
+        assertThat(announcements(youngest)).isOne();
+        assertThat(parked.list(10)).isEmpty();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {PARKED, "/v1/%6Fperator/parked", "/v1/operator;a=b/parked", "//v1/operator/parked"})
     void refusesAClientKeyHoweverThePathIsWritten(String path) throws Exception {
