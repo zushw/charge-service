@@ -50,12 +50,13 @@ class RetryConfiguration extends RetryTopicConfigurationSupport {
     }
 
     /**
-     * While the provider is down a message is redelivered where it is, every second and without end:
-     * it moves to no retry topic, so no attempt is spent, and nothing behind it is read.
+     * While the provider is down, or the database cannot record a parked charge, a message is
+     * redelivered where it is, every second and without end: it moves to no retry topic, so no
+     * attempt is spent, and nothing behind it is read.
      */
     @Override
     protected void configureBlockingRetries(BlockingRetriesConfigurer blocking) {
-        blocking.retryOn(ProviderUnavailableException.class)
+        blocking.retryOn(ProviderUnavailableException.class, ParkingFailedException.class)
                 .backOff(new FixedBackOff(1000, FixedBackOff.UNLIMITED_ATTEMPTS));
     }
 

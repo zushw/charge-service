@@ -15,14 +15,18 @@ import io.github.zushw.charge.domain.ChargeStatus;
 import io.github.zushw.charge.domain.Money;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -49,6 +53,35 @@ class RetriesIT {
         static final Map<UUID, Integer> CHARGES = new ConcurrentHashMap<>();
         /** Charges of the poisoned amount work again once their cause is "fixed". */
         static final Set<UUID> FIXED = ConcurrentHashMap.newKeySet();
+
+        /** While set, the database refuses to record a parked charge. */
+        static final AtomicBoolean PARKING_FAILS = new AtomicBoolean();
+        static final AtomicInteger REFUSED_PARKINGS = new AtomicInteger();
+
+        @Bean
+        @Primary
+        ParkedCharges refusingSometimes(@Qualifier("jdbcParkedCharges") ParkedCharges real) {
+            return new ParkedCharges() {
+                @Override
+                public void park(UUID chargeId, String reason, Instant at) {
+                    if (PARKING_FAILS.get()) {
+                        REFUSED_PARKINGS.incrementAndGet();
+                        throw new IllegalStateException("the database is away");
+                    }
+                    real.park(chargeId, reason, at);
+                }
+
+                @Override
+                public List<Parked> list(int limit) {
+                    return real.list(limit);
+                }
+
+                @Override
+                public boolean remove(UUID chargeId) {
+                    return real.remove(chargeId);
+                }
+            };
+        }
 
         @Bean
         @Primary
@@ -134,6 +167,24 @@ class RetriesIT {
 
         await(() -> status(id) == ChargeStatus.SUCCEEDED);
         assertThat(FailingForSome.CHARGES.get(id)).isOne();
+    }
+
+    @Test
+    void keepsTryingToParkWithoutHammeringWhileTheDatabaseIsAway() throws InterruptedException {
+        FailingForSome.PARKING_FAILS.set(true);
+        UUID id;
+        try {
+            id = create(POISON);
+            await(() -> FailingForSome.REFUSED_PARKINGS.get() > 0);
+            int before = FailingForSome.REFUSED_PARKINGS.get();
+            Thread.sleep(3000);
+            // About one try a second, not as fast as Kafka can go round.
+            assertThat(FailingForSome.REFUSED_PARKINGS.get() - before).isBetween(1, 6);
+        } finally {
+            FailingForSome.PARKING_FAILS.set(false);
+        }
+
+        await(() -> isParked(id));
     }
 
     @Test

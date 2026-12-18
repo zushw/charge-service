@@ -61,7 +61,12 @@ class ChargeCreatedListener {
         var cause = header(message, KafkaHeaders.EXCEPTION_CAUSE_FQCN);
         var reason = cause.substring(cause.lastIndexOf('.') + 1) + ": "
                 + header(message, KafkaHeaders.EXCEPTION_MESSAGE);
-        parked.park(chargeId, reason, Clock.systemUTC().instant());
+        try {
+            parked.park(chargeId, reason, Clock.systemUTC().instant());
+        } catch (RuntimeException e) {
+            LOG.error("charge {} could not be recorded as parked; trying again", chargeId, e);
+            throw new ParkingFailedException(e);
+        }
         LOG.error("charge {} was given up on and is parked: {}", chargeId, reason);
     }
 
