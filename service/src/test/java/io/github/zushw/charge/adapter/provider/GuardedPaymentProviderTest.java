@@ -10,19 +10,23 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 
 class GuardedPaymentProviderTest {
 
     private static final Duration PAUSE = Duration.ofMillis(200);
 
     private boolean failing;
+    private RuntimeException failure = new IllegalStateException("no answer");
     private int calls;
     private final GuardedPaymentProvider guarded = new GuardedPaymentProvider(new PaymentProvider() {
         @Override
         public Optional<Answer> find(UUID code) {
             calls++;
             if (failing) {
-                throw new IllegalStateException("no answer");
+                throw failure;
             }
             return Optional.empty();
         }
@@ -90,6 +94,45 @@ class GuardedPaymentProviderTest {
         fail(4);
 
         assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isInstanceOf(ProviderUnavailableException.class);
+    }
+
+    @Test
+    void takesAnAnswerThatRefusesTheRequestAsAnAnswerAndNeverAsADownProvider() {
+        failure = refused(HttpStatus.UNPROCESSABLE_ENTITY);
+
+        for (int i = 0; i < 20; i++) {
+            failing = true;
+            assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isSameAs(failure);
+        }
+
+        assertThat(guarded.isDown()).isFalse();
+    }
+
+    @Test
+    void takesTooManyRequestsAsAProviderThatCannotCope() {
+        failure = refused(HttpStatus.TOO_MANY_REQUESTS);
+
+        fail(10);
+
+        assertThat(guarded.isDown()).isTrue();
+    }
+
+    @Test
+    void leavesTheBlameOnTheChargeWhenTheOnlyCallsAfterAnOutageAreRefused() throws InterruptedException {
+        fail(10);
+        Thread.sleep(PAUSE.multipliedBy(3));
+        failure = refused(HttpStatus.UNPROCESSABLE_ENTITY);
+
+        // The trial calls: the provider answers each, so each failure is the charge's.
+        for (int i = 0; i < 3; i++) {
+            assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isSameAs(failure);
+        }
+
+        assertThat(guarded.isDown()).isFalse();
+    }
+
+    private static HttpClientErrorException refused(HttpStatus status) {
+        return HttpClientErrorException.create(status, status.getReasonPhrase(), HttpHeaders.EMPTY, new byte[0], null);
     }
 
     private void succeed(int times) {
