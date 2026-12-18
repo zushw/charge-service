@@ -139,6 +139,27 @@ ADR on retries and outage detection, business rules for processing, the vault no
 - `[finding]` not verified: retry topics when Kafka is away at start, and a database failure while
   parking. In the second case the stuck search still finds the charge.
 - `[finding]` a charge that always fails, tried while the provider is on trial and with no other
-  traffic, is taken for an outage and not parked until other calls succeed → Stage 1.6, visible on
-  the dashboard.
+  traffic, was taken for an outage and never parked (probe: 36 trial calls, none blamed on the
+  charge). Fixed after the first push of the plan in two commits, as decided: a refusal of the
+  request (4xx but 408 and 429) now counts as an answer, so such a charge spends its attempts; and
+  a message held up only by the provider is given up on after an hour (`charge.processing.give-up-after`).
+- `[decision]` a first proposal, blaming a charge after three trial rounds on the same charge, was
+  dropped: it blamed a healthy lone charge during a real outage after about 90 s, the count lived in
+  one instance's memory (a restart or a second instance reset it), and any other failing charge reset
+  it.
+- `[decision]` a replayed charge is a new message and has an hour again; with the provider still
+  down for more than an hour, replay-all parks the old charges again after that hour.
+- `[decision]` the hour counts from the arrival of the message at the topic it is in; a charge that
+  first failed on its own waits up to the retry waits plus an hour.
+- `[finding]` the exception that gives up carries no cause: the listener's error handling looks
+  through causes and, finding the unavailable provider, retried in place for ever. Shown by the
+  end-to-end case (the same charge called 56 times past the limit).
+- `[finding]` confirmed by a test, not fixed: while the database refuses to record a parked charge,
+  the final step is redelivered with no pause, 283 times in 3 s (the case is kept out of the
+  repository while red).
+- `[finding]` confirmed by a real run, not fixed: with Kafka away when the service starts, the main
+  topic and four retry topics are created with 1 partition instead of 3; the charges themselves are
+  not lost (28 of 30 succeeded, 2 declined, none parked).
+- `[finding]` a failure of the provider that belongs to one charge alone (a 5xx for it only) is not
+  separated from an outage; the hour bounds it.
 - `[finding]` the parked list and "replay all" stop at 1000; the operator routes have no throttle.

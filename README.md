@@ -82,6 +82,10 @@ is recorded as parked and stays `PROCESSING`: whether money was taken is unknown
 
 **The provider.** When at least 5 of the last 10 calls fail it is taken as down for 30 s; 3 calls
 are then tried and 2 have to answer. Meanwhile messages stay where they are and spend no attempt.
+Only silence, errors of its own and "too many requests" count against it: a refusal of one request
+(the 4xx family) is an answer, and the charge is what failed. A message held up like this for more
+than an hour (`charge.processing.give-up-after`) is given up on and its charge is parked, to be
+replayed once the provider is back.
 
 **A charge nothing is moving.** Without a final status and untouched for 30 minutes, not parked and
 not waiting to be sent, it is announced again. The search runs every 5 minutes.

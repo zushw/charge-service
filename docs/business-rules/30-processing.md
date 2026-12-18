@@ -15,6 +15,8 @@ updated_at: 2026-12-17
 | BR-PRC-6 | A charge given up on stays `PROCESSING`, is listed, and is replayed only on an operator's request. | LIVE | `ChargeCreatedListener.java`, `Replays.java` | worker `RetriesIT` |
 | BR-PRC-7 | While the provider is down no attempt is spent and no new charge is parked. | LIVE | `GuardedPaymentProvider.java`, `RetryConfiguration.java` | worker `OutageIT` |
 | BR-PRC-8 | An unfinished charge untouched for 30 minutes and not parked is announced again. | LIVE | `RequeueStuck.java` | worker `RetriesIT`, int `ParkedAndStuckIT` |
+| BR-PRC-10 | A message held up only by the provider being unavailable is given up on after an hour, and its charge is parked. | LIVE | `ProcessCharge.java`, `RetryConfiguration.java` | unit `ProcessChargeTest`, worker `GiveUpIT` |
+| BR-PRC-11 | A refusal of the request (4xx, but 408 and 429) is an answer: the provider stays up and the charge spends an attempt. | LIVE | `GuardedPaymentProvider.java` | unit `GuardedPaymentProviderTest` |
 | BR-PRC-9 | Only the operator key lists and replays; it reads no client route. | LIVE | `ApiKeyFilter.java`, `KeyKindInterceptor.java` | authz `OperatorApiIT` |
 
-Scoreboard of this file: 9 rules.
+Scoreboard of this file: 11 rules.
