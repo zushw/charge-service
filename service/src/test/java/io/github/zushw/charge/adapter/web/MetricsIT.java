@@ -8,9 +8,12 @@ import io.github.zushw.charge.Containers;
 import io.github.zushw.charge.TestClients;
 import io.github.zushw.charge.application.ChargeService;
 import io.github.zushw.charge.application.Charges;
+import io.github.zushw.charge.application.OutboxPublisher;
+import io.github.zushw.charge.application.ParkedCharges;
 import io.github.zushw.charge.domain.ChargeStatus;
 import io.github.zushw.charge.domain.Money;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +40,12 @@ class MetricsIT {
 
     @Autowired
     Charges charges;
+
+    @Autowired
+    ParkedCharges parked;
+
+    @Autowired
+    OutboxPublisher publisher;
 
     @Autowired
     JdbcClient jdbc;
@@ -83,6 +92,37 @@ class MetricsIT {
 
         assertThat(count("charge.finished", "SUCCEEDED") - succeeded).isEqualTo(1);
         assertThat(count("charge.finished", "FAILED") - failed).isEqualTo(1);
+    }
+
+    @Test
+    void showsHowManyChargesAreParkedAndCountsEachParking() {
+        double total = count("charge.parked.total", null);
+        double before = gauge("charge.parked");
+        var client = TestClients.create(jdbc, UUID.randomUUID().toString());
+        var id = service.create(client, "key-" + UUID.randomUUID(), Money.of("5.00", "BRL"), null).id();
+
+        parked.park(id, "the provider kept failing", Instant.now());
+
+        assertThat(gauge("charge.parked") - before).isEqualTo(1);
+        assertThat(count("charge.parked.total", null) - total).isEqualTo(1);
+        parked.remove(id);
+        assertThat(gauge("charge.parked") - before).isZero();
+    }
+
+    @Test
+    void showsHowManyEventsWaitToBeSent() {
+        double before = gauge("charge.outbox.pending");
+        var client = TestClients.create(jdbc, UUID.randomUUID().toString());
+
+        service.create(client, "key-" + UUID.randomUUID(), Money.of("5.00", "BRL"), null);
+
+        assertThat(gauge("charge.outbox.pending") - before).isEqualTo(1);
+        publisher.publishPending();
+        assertThat(gauge("charge.outbox.pending")).isZero();
+    }
+
+    private double gauge(String name) {
+        return registry.get(name).gauge().value();
     }
 
     private double count(String name, String status) {

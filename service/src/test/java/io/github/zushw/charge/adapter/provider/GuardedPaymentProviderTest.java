@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.github.zushw.charge.application.PaymentProvider;
 import io.github.zushw.charge.application.ProviderUnavailableException;
 import io.github.zushw.charge.domain.Money;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +22,7 @@ class GuardedPaymentProviderTest {
     private boolean failing;
     private RuntimeException failure = new IllegalStateException("no answer");
     private int calls;
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final GuardedPaymentProvider guarded = new GuardedPaymentProvider(new PaymentProvider() {
         @Override
         public Optional<Answer> find(UUID code) {
@@ -36,7 +38,7 @@ class GuardedPaymentProviderTest {
             find(code);
             return new Answer(false, "p", "insufficient funds");
         }
-    }, PAUSE);
+    }, PAUSE, meters);
 
     @Test
     void staysUpWithFewerThanFiveFailuresInTen() {
@@ -129,6 +131,50 @@ class GuardedPaymentProviderTest {
         }
 
         assertThat(guarded.isDown()).isFalse();
+    }
+
+    @Test
+    void countsEveryCallByWhatCameOfIt() {
+        guarded.find(UUID.randomUUID());
+        guarded.charge(UUID.randomUUID(), Money.of("1", "BRL"));
+        failure = refused(HttpStatus.UNPROCESSABLE_ENTITY);
+        failing = true;
+        assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isSameAs(failure);
+        failure = new IllegalStateException("no answer");
+        for (int i = 0; i < 5; i++) {
+            assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isInstanceOf(IllegalStateException.class);
+        }
+        // Down by now: the next call is not even tried.
+        failing = false;
+        for (int i = 0; i < 20 && !guarded.isDown(); i++) {
+            failing = true;
+            assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isInstanceOf(RuntimeException.class);
+        }
+        assertThatThrownBy(() -> guarded.find(UUID.randomUUID())).isInstanceOf(ProviderUnavailableException.class);
+
+        assertThat(calls("answered")).isEqualTo(1);
+        assertThat(calls("declined")).isEqualTo(1);
+        assertThat(calls("refused")).isEqualTo(1);
+        assertThat(calls("failed")).isGreaterThanOrEqualTo(5);
+        assertThat(calls("skipped")).isEqualTo(1);
+        assertThat(meters.get("charge.provider.duration").timer().count()).isEqualTo(
+                (long) (calls("answered") + calls("declined") + calls("refused") + calls("failed")));
+    }
+
+    @Test
+    void showsWhetherTheProviderIsTakenAsDown() throws InterruptedException {
+        assertThat(meters.get("charge.provider.down").gauge().value()).isZero();
+
+        fail(10);
+
+        assertThat(meters.get("charge.provider.down").gauge().value()).isEqualTo(1);
+        Thread.sleep(PAUSE.multipliedBy(3));
+        assertThat(meters.get("charge.provider.down").gauge().value()).isZero();
+    }
+
+    private double calls(String outcome) {
+        var counter = meters.find("charge.provider.calls").tag("outcome", outcome).counter();
+        return counter == null ? 0 : counter.count();
     }
 
     private static HttpClientErrorException refused(HttpStatus status) {
