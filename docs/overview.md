@@ -35,6 +35,6 @@ Programs holding an API key of their own.
 
 ## 4. What it is not, yet
 
-The provider is fake. There are no metrics, traces or dashboard yet.
+The provider is fake. Metrics, traces and one dashboard show where each charge is (profile `observability`).
 
 ## 5. Questions to the owner

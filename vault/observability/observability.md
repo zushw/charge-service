@@ -1,0 +1,32 @@
+---
+tags: [area]
+last_verified_commit: 6edfa8a
+---
+
+# Observability
+
+What the service says about itself, and how to look at it. Decision: ADR 1.6.0001.
+
+**Numbers** (`/actuator/prometheus`, no key; none carries a charge or a client):
+
+| Name | What it is | Where it is taken |
+|---|---|---|
+| `charge.accepted` | charges inserted; a repeated request inserts nothing | `JdbcCharges.insert` |
+| `charge.finished{status}` | charges that got a final status | `JdbcCharges.finish`, only when it changed a row |
+| `charge.provider.calls{outcome}` | `answered`, `declined`, `refused`, `failed`, `skipped` | `GuardedPaymentProvider` |
+| `charge.provider.duration` | time of the calls that were tried, with a histogram | `GuardedPaymentProvider` |
+| `charge.provider.down` | 1 while the provider is taken as down | `GuardedPaymentProvider` |
+| `charge.parked`, `charge.parked.total` | parked and not final now, and parked since the start | `JdbcParkedCharges` |
+| `charge.outbox.pending` | events written and not yet sent | `JdbcOutbox` |
+
+The two gauges of the database are read when scraped, so they stay right across restarts.
+
+**Traces.** `JdbcOutbox.add` saves the W3C `traceparent` of the running span in `outbox.traceparent`.
+`KafkaEventSender.send` extracts it, starts an `outbox publish` span in that trace and sends inside
+it; Kafka's send and receive are observed, and so is the provider's client (`HttpPaymentProvider`).
+Retry hops continue the trace, because the context travels in the record headers.
+
+**Looking.** `docker compose --profile observability up` starts Prometheus (9090), Tempo (3200, and
+4318 for OTLP) and Grafana (3000, no sign-in) with the dashboard in
+`observability/grafana/dashboards/charge-service.json`. The service sends traces only with
+`--management.tracing.export.otlp.enabled=true`.

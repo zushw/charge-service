@@ -11,17 +11,17 @@ the request that created it, through Kafka, to the call to the provider.
 
 | # | Task | Status | Commit |
 |---|---|---|---|
-| 1 | metrics endpoint and the numbers about charges | pending | — |
-| 2 | numbers about the provider, the outage and the parked list | pending | — |
-| 3 | traces across the request, Kafka and the provider call | pending | — |
-| 4 | Prometheus, Tempo and Grafana under a compose profile | pending | — |
-| 5 | the dashboard as a file | pending | — |
-| 6 | a real run and the README | pending | — |
-| 7 | audit and documentation closing | pending | — |
+| 1 | metrics endpoint and the numbers about charges | done | 12877b7 |
+| 2 | numbers about the provider, the outage and the parked list | done | d03925a |
+| 3 | traces across the request, Kafka and the provider call | done | 01656df |
+| 4 | Prometheus, Tempo and Grafana under a compose profile | done | 66dac44 |
+| 5 | the dashboard as a file | done | 0ad34da |
+| 6 | a real run and the README | done | 6edfa8a |
+| 7 | audit and documentation closing | done | see the log: the documents of this task close the Stage |
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
-**Waiting on the human:** approval of this plan.
+**Waiting on the human:** the push of the branch.
 
 ## Problem
 
@@ -128,3 +128,11 @@ roadmap.
 
 ## Post-execution
 
+- [deviation] The counter `charge.created` is `charge.accepted`: Prometheus reserves the suffix `_created`, and the first run showed it as `charge_total`.
+- [deviation] The provider calls have a fifth outcome, `skipped` (not tried because the provider is down), so the failure share is not diluted by calls that never happened.
+- [deviation] The plan said "Persistence: none". Migration V6 adds a nullable `traceparent` to the outbox, and `Outbox.Pending` and `EventSender` carry it, because the owner chose one whole trace through the outbox. Down: drop the column; rows before it start their own trace.
+- [deviation] The OTLP push of the metrics, which the starter turns on, is off; traces export only with `management.tracing.export.otlp.enabled=true`.
+- [deviation] The provider's client gets the observation registry directly, since the Boot module that makes a `RestClient.Builder` bean is not in the project.
+- [deviation] Grafana lets anonymous users edit, not only view, so traces can be explored; ports are local only.
+- [finding] Docker Desktop hung twice on this machine; the tests and the real run used an engine inside Ubuntu on WSL. Prometheus then needs `HOST_GATEWAY`.
+- [finding] Measured on the real run: the three programs used about 250 MB of the 832 MB allowed.
