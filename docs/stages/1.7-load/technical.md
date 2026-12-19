@@ -13,7 +13,7 @@ removes it, and the same run shows the difference. A cache enters only if the me
 |---|---|---|---|
 | 1 | the k6 script and how to run it | done | see the log |
 | 2 | the check after the run: nothing duplicated, nothing lost | done | see the log |
-| 3 | the baseline run, recorded | pending | — |
+| 3 | the baseline run, recorded | done | see the log |
 | 4 | the one optimisation, chosen from the baseline | pending | — |
 | 5 | the run after, recorded next to the first | pending | — |
 | 6 | closes the documents | pending | — |
