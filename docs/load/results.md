@@ -54,3 +54,43 @@ Nothing was duplicated or lost; the service falls behind. **Where it slows first
 3 partitions and no `concurrency` is set), and 5% of the provider's answers take 5 seconds, so one
 thread finishes about 500 charges a minute against 1500 arriving. The provider call time (median 1.3
 ms, p99 2.0 s) and the database were not the limit.
+
+## After the change (2026-12-19, three consumer threads)
+
+The same script, settings and machine; the database emptied; the fake provider started again with the
+same shares (it holds nothing between runs that matters here: `PROVIDER_LOST_ANSWER_SHARE=0`). The
+only change in the service is `PROCESSING_THREADS=3` (task 4, commit `1c98139`).
+
+## Side by side
+
+| | Baseline (1 thread) | After (3 threads) |
+|---|---|---|
+| Requests | 15001 (48.2 a second) | 15001 (47.6 a second) |
+| Created / repeated / read | 7529 / 3030 / 4442 | 7464 / 2941 / 4596 |
+| Failed requests | 0.00% | 0.00% |
+| Checks passed | 100.00% | 100.00% |
+| Duration median / p95 / p99 / max (ms) | 6.2 / 20.8 / 28.4 / 1169.6 | 6.7 / 24.9 / 57.1 / 1725.8 |
+| Dropped iterations | 0 | 0 |
+| Charges not final right after the run | 4124 | 282 |
+| Charges finished a minute while the backlog drained | about 500 | not measured; the backlog was gone, bar one charge, when the next check ran |
+| Last charge final | 7 min 31 s after the run, nothing left | one charge was still in its 10-minute retry wait 9 minutes after, and finished at 11:55, 13 minutes after |
+| After everything finished | 7529 charges: 7122 `SUCCEEDED`, 407 `FAILED`, 0 parked | 7464 charges: 7108 `SUCCEEDED`, 356 `FAILED`, 0 parked |
+| Problems in `load/check.sql` | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+
+**What the numbers say.**
+- The processing backlog at the end of the run fell from 4124 charges to 282, about 15 times smaller,
+  with the same arrival rate: three threads keep up with what arrives, where one fell behind by about
+  1000 charges a minute.
+- The goal (99% under 500 ms, under 1% failures) was met in both runs; it was never the limit. The
+  clients' p99 rose from 28.4 ms to 57.1 ms, which is expected on this machine: three consumer threads
+  and the service, PostgreSQL, Kafka, the provider and k6 share 12 cores and the engine's 4 GB. It is
+  one run each, so a gap of this size is a signal, not a measurement of the cost.
+- The last charge to finish in the second run was not stuck: it had failed three times (the provider
+  fails 5% and answers slowly 5% of the time) and waited the 10 minutes the configuration gives its
+  fourth attempt. In the first run the same kind of charge finished earlier by chance.
+- What is not shown: a rate above 50 a second, a second instance of the service, a cache. The
+  consumer is still bound by the provider's 5-second slow answers and by three partitions; more
+  throughput would need more partitions, which is a change of topic for a later decision.
+
+**On the cache.** The plan says a cache enters only if the measurement justifies it. Reads were
+answered with a median of 6 ms and the database was not the limit, so none was added.

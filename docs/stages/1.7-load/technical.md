@@ -15,7 +15,7 @@ removes it, and the same run shows the difference. A cache enters only if the me
 | 2 | the check after the run: nothing duplicated, nothing lost | done | see the log |
 | 3 | the baseline run, recorded | done | see the log |
 | 4 | the one optimisation, chosen from the baseline | done | see the log |
-| 5 | the run after, recorded next to the first | pending | — |
+| 5 | the run after, recorded next to the first | done | see the log |
 | 6 | closes the documents | pending | — |
 
 **Decisions closed after approval:** —
