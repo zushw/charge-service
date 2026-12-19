@@ -21,7 +21,7 @@ with tests that reproduce each failure.
 | **1.4** | provider | M | ✅ merged | an unreliable fake provider is charged at most once per charge |
 | **1.5** | retries | M | ✅ done | failures wait, retry, dead-letter and can be replayed; stuck charges are found |
 | **1.6** | observability | M | ✅ done, not merged | metrics, traces and a dashboard show where each charge is |
-| **1.7** | load | M | planned | a k6 result before and after one optimisation |
+| **1.7** | load | M | ✅ done, not merged | a k6 result before and after one optimisation |
 | **1.8** | kubernetes | M | pending | the system runs on a local cluster |
 | **1.9** | portfolio | S | pending | the README lets a stranger run the failure scenarios |
 | **1.10** | aws | M | pending | Terraform deploy, only after the owner approves the estimated cost |

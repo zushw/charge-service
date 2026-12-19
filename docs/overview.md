@@ -38,3 +38,5 @@ Programs holding an API key of their own.
 The provider is fake. Metrics, traces and one dashboard show where each charge is (profile `observability`).
 
 ## 5. Questions to the owner
+
+A k6 load test (`load/`) shows the service taking 50 creations a second with nothing lost or duplicated; its results, before and after one change, are in `docs/load/results.md`.

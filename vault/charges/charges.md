@@ -26,7 +26,7 @@ topic (3 partitions) before its first send, also when Kafka was away at start.
 
 ## Processing
 
-`ChargeCreatedListener` hands each message to `ProcessCharge`, which leaves a final charge alone,
+`PROCESSING_THREADS` threads (3, one for each partition) read each topic of the chain, set in `application.yaml` and `RetryConfiguration`; with one the service fell behind at 50 creations a second (`docs/load/results.md`). `ChargeCreatedListener` hands each message to `ProcessCharge`, which leaves a final charge alone,
 saves `PROCESSING`, asks the provider for the code (the charge id), asks it to charge only if it
 knows nothing, and saves `SUCCEEDED` or `FAILED` with the provider's reference. No transaction is
 open during the call. A failure is logged.
