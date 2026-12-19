@@ -64,6 +64,19 @@ class MetricsIT {
     }
 
     @Test
+    void showsNoChargeNorClientInTheNumbers() throws Exception {
+        var client = TestClients.create(jdbc, UUID.randomUUID().toString());
+        var id = service.create(client, "key-" + UUID.randomUUID(), Money.of("5.00", "BRL"), null).id();
+        charges.markProcessing(id);
+        charges.finish(id, ChargeStatus.SUCCEEDED, "p-1", null);
+
+        var page = mvc.perform(get("/actuator/prometheus")).andReturn().getResponse().getContentAsString();
+
+        assertThat(page).contains("charge_finished_total").doesNotContain(id.toString())
+                .doesNotContain(client.toString());
+    }
+
+    @Test
     void countsACreatedChargeOnceWhenTheSameRequestIsRepeated() {
         double before = count("charge.accepted", null);
         var client = TestClients.create(jdbc, UUID.randomUUID().toString());
