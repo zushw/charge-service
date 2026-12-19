@@ -20,7 +20,7 @@ removes it, and the same run shows the difference. A cache enters only if the me
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
-**Waiting on the human:** the push of the branch.
+**Waiting on the human:** nothing; the branch was pushed on 2026-12-19 with the owner's approval and the merge into develop was approved too.
 
 ## Problem
 

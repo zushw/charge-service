@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.7 (load test, before and after one optimisation), Tier M, on branch `feat/load-test`: implemented and checked, not pushed; waiting for the owner to approve the push. Plan: [`../stages/1.7-load/technical.md`](../stages/1.7-load/technical.md).
+Stage 1.7 (load test, before and after one optimisation), Tier M, on branch `feat/load-test`: implemented and checked, pushed to `origin/feat/load-test` on 2026-12-19 with the owner's approval; the pull request into develop follows. Plan: [`../stages/1.7-load/technical.md`](../stages/1.7-load/technical.md).
 
 Merged into develop on 2026-12-19 (b02dd31): Stage 1.6, metrics, traces and a dashboard (zushw/charge-service#6).
 
