@@ -82,15 +82,45 @@ only change in the service is `PROCESSING_THREADS=3` (task 4, commit `1c98139`).
   with the same arrival rate: three threads keep up with what arrives, where one fell behind by about
   1000 charges a minute.
 - The goal (99% under 500 ms, under 1% failures) was met in both runs; it was never the limit. The
-  clients' p99 rose from 28.4 ms to 57.1 ms, which is expected on this machine: three consumer threads
-  and the service, PostgreSQL, Kafka, the provider and k6 share 12 cores and the engine's 4 GB. It is
-  one run each, so a gap of this size is a signal, not a measurement of the cost.
+  clients' p99 rose from 28.4 ms to 57.1 ms in these two runs. That gap was not explained when it was
+  written, and the next section re-measured it: the thread count does not cost latency.
 - The last charge to finish in the second run was not stuck: it had failed three times (the provider
   fails 5% and answers slowly 5% of the time) and waited the 10 minutes the configuration gives its
   fourth attempt. In the first run the same kind of charge finished earlier by chance.
 - What is not shown: a rate above 50 a second, a second instance of the service, a cache. The
   consumer is still bound by the provider's 5-second slow answers and by three partitions; more
   throughput would need more partitions, which is a change of topic for a later decision.
+
+## Does the thread count cost latency? (re-measured, 2026-12-19)
+
+The p99 of 28.4 ms became 57.1 ms between the two runs above, one run each. To tell a real cost from
+the machine's own variation, the same jar was run four times, alternating the only setting that
+differs (`PROCESSING_THREADS` 1, 3, 1, 3), each 3 minutes at 50 a second, the service started fresh
+and the database emptied each time, the fake provider with the same shares, k6 with `--out csv` so
+the answers can be cut by kind and by 30-second window.
+
+| Run | Consumer threads | Requests | p50 / p95 / p99 / max (ms) | Create p99 (ms) | Read p99 (ms) |
+|---|---|---|---|---|---|
+| 1 | 1 | 9001 | 5.0 / 17.8 / 24.8 / 1695.5 | 27.9 | 6.7 |
+| 2 | 3 | 9001 | 4.6 / 16.0 / 21.0 / 1224.7 | 23.0 | 4.7 |
+| 3 | 1 | 9000 | 4.8 / 15.2 / 22.1 / 1332.6 | 25.0 | 4.9 |
+| 4 | 3 | 9001 | 4.5 / 19.7 / 22.9 / 1737.2 | 24.8 | 4.9 |
+
+- **The p99 is the same with 1 and with 3 threads:** 24.8 and 22.1 ms with one, 21.0 and 22.9 ms with
+  three. The spread between two runs of the same setting (2.7 ms) is as large as the spread between
+  settings. The 57.1 ms did not come back in either three-thread run.
+- **What was checked and ruled out, with the samples taken every 5 seconds from the service:** waiting
+  for a database connection (`hikaricp_connections_pending` was 0 in every sample of every run; at
+  most 3 of the connections in use), garbage-collection pauses (the longest was 6 ms), the service's
+  own CPU (3.4% to 3.8% of the machine) and the CPU of the whole machine (15% to 22%).
+- **What is not explained:** the single reading of 57.1 ms. It was a 5-minute run, with Prometheus
+  running beside it (the re-measurement ran without it), on a machine that also runs the owner's other
+  work; the load on the machine was not recorded then, so the cause cannot be named. This measurement
+  shows that three threads are not it (inference: two runs per setting, not a proof).
+- **The slowest answers are isolated creates of 1.0 to 1.7 seconds**, 1 to 4 in each run of 9000
+  requests, with 1 or with 3 threads, and also in the first two runs (max 1169.6 and 1725.8 ms). They
+  are one request in about 3000, so they set the max and not the p99. Their cause is not known and
+  was not searched for.
 
 **On the cache.** The plan says a cache enters only if the measurement justifies it. Reads were
 answered with a median of 6 ms and the database was not the limit, so none was added.
