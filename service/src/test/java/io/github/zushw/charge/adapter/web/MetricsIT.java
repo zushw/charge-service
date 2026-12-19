@@ -124,6 +124,8 @@ class MetricsIT {
 
     @Test
     void showsHowManyEventsWaitToBeSent() {
+        // Other test classes share this database and some leave events that were never sent.
+        jdbc.sql("delete from outbox").update();
         double before = gauge("charge.outbox.pending");
         var client = TestClients.create(jdbc, UUID.randomUUID().toString());
 
