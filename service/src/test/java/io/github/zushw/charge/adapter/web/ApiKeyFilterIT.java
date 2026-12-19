@@ -50,14 +50,16 @@ class ApiKeyFilterIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/v1", "//v1/charges", "/actuator", "/actuator/health/../../v1/charges"})
-    void closesEveryPathButTheHealthOnes(String path) throws Exception {
+    @ValueSource(strings = {"/", "/v1", "//v1/charges", "/actuator", "/actuator/health/../../v1/charges",
+            "/actuator/prometheus/extra", "/actuator/metrics"})
+    void closesEveryPathButTheOpenOnes(String path) throws Exception {
         mvc.perform(get(java.net.URI.create(path))).andExpect(status().isUnauthorized());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness"})
-    void leavesTheHealthPathsOpen(String path) throws Exception {
+    @ValueSource(strings = {"/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness",
+            "/actuator/prometheus"})
+    void leavesTheHealthAndMetricsPathsOpen(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk());
     }
 

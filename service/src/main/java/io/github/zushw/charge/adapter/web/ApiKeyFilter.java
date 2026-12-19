@@ -18,7 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Every path needs a client or the operator key, except the health ones, matched exactly. */
+/** Every path needs a client or the operator key, except the health ones and the metrics, matched exactly. */
 @Component
 class ApiKeyFilter extends OncePerRequestFilter {
 
@@ -29,7 +29,8 @@ class ApiKeyFilter extends OncePerRequestFilter {
 
     private static final String SCHEME = "Bearer ";
     private static final Set<String> OPEN =
-            Set.of("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness");
+            Set.of("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness",
+                    "/actuator/prometheus");
 
     private final ApiClients clients;
 

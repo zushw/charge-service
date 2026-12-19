@@ -18,6 +18,11 @@ spring:
         request.timeout.ms: 3000
         delivery.timeout.ms: 5000
         linger.ms: 0
+    # Each send and each receive becomes a span, so one charge is one trace across Kafka.
+    template:
+      observation-enabled: true
+    listener:
+      observation-enabled: true
     consumer:
       group-id: charge-service
       # A group that has never read starts at the beginning: nothing announced is skipped.
@@ -56,10 +61,26 @@ logging:
       console: ecs
 
 management:
+  # Traces are exported only when asked (the observability compose profile and the setting below);
+  # without a collector the exporters would complain in the log.
+  tracing:
+    export:
+      otlp:
+        enabled: false
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: false
   endpoints:
     web:
       exposure:
-        include: health
+        # The numbers carry no charge, client or amount: only counts and times.
+        include: health,prometheus
   endpoint:
     health:
       probes:

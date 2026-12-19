@@ -34,6 +34,13 @@
       "docs": ["vault/charges"],
       "limit": 10,
       "owner": "whoever closes the next Stage of this area"
+    },
+    "observability": {
+      "description": "the numbers, traces and dashboard of the service",
+      "code": ["observability"],
+      "docs": ["vault/observability"],
+      "limit": 10,
+      "owner": "whoever closes the next Stage of this area"
     }
   },
   "knownDebt": {},

@@ -14,3 +14,8 @@ charge:
     api-key: local-operator-key-for-development-only
   provider:
     url: http://localhost:8081
+management:
+  tracing:
+    # Every trace, to see one charge from end to end; the default keeps one in ten.
+    sampling:
+      probability: 1.0

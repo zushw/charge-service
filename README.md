@@ -5,7 +5,7 @@ and messages delivered twice.
 
 **Status:** clients create and read charges, a repeated request creates nothing, every committed
 charge is taken to a fake, unreliable provider at most once, failures wait and retry, and what is
-given up on can be replayed. Metrics and traces are not built yet. The plan is in
+given up on can be replayed, and metrics, traces and one dashboard show where each charge is. The plan is in
 [`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
 
 ## Run it
@@ -106,6 +106,29 @@ curl -X POST -H "$AUTH" http://localhost:8080/v1/operator/parked/replay   # all 
 To see it without waiting an hour, start the service with
 `--charge.retry.waits=1s,1s,1s,1s,1s,1s`, start the provider with `PROVIDER_ERROR_SHARE=1`, create
 one charge, then restart the provider and replay.
+
+## See what is happening
+
+Three more programs, off unless asked (about 250 MB): Prometheus reads the numbers of the service,
+Tempo keeps its traces, and Grafana shows both.
+
+```bash
+docker compose --profile observability up -d
+java -jar service/target/charge-service.jar --spring.profiles.active=local \
+  --management.tracing.export.otlp.enabled=true    # without the last line, no trace is sent
+```
+
+Open <http://localhost:3000> (no sign-in): the dashboard **Charge service** shows whether the
+provider is up, the parked charges, the events waiting to be sent, the charges per minute by how they
+ended, the provider's call time and its calls by outcome. For one charge, open Explore, choose Tempo
+and search by `{ span.messaging.system = "kafka" }`: the request, the send, the receive, the calls to
+the provider and every retry hop are one trace. The numbers are also at
+<http://localhost:8080/actuator/prometheus>, with no key, and carry no charge, client or amount.
+
+Prometheus reaches the service as `host.docker.internal:8080`. Where that name does not lead to the
+host (a Docker engine inside WSL), start with `HOST_GATEWAY=<the host's address>`.
+
+Without the `local` profile only one trace in ten is kept (`management.tracing.sampling.probability`).
 
 ## Test it
 

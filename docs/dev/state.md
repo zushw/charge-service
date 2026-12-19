@@ -10,7 +10,9 @@
 
 ## In flight
 
-Stage 1.5 (growing waits, dead letters, replay), Tier M, on branch `feat/retries`: implemented, pushed on 2026-12-18 and open as zushw/charge-service#5, waiting for its checks and the owner's merge. Plan: [`../stages/1.5-retries/technical.md`](../stages/1.5-retries/technical.md).
+Stage 1.6 (metrics, traces and a dashboard), Tier M, on branch `feat/observability`: implemented and checked, pushed on 2026-12-18; no PR yet. Plan: [`../stages/1.6-observability/technical.md`](../stages/1.6-observability/technical.md).
+
+Merged into develop on 2026-12-18: Stage 1.5, retries, dead letters and replay (zushw/charge-service#5).
 
 Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider and its consumer (zushw/charge-service#4). Nothing is deployed.
 

@@ -17,3 +17,48 @@ services:
     ports:
       - "127.0.0.1:9092:9092"
     mem_limit: 768m
+
+  # Metrics, traces and the dashboard. Off unless asked: `docker compose --profile observability up`.
+  # The service runs on the host, so Prometheus reaches it through host.docker.internal; where that
+  # name does not point at the host, set HOST_GATEWAY to the host's address.
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=2d"]
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    extra_hosts:
+      - "host.docker.internal:${HOST_GATEWAY:-host-gateway}"
+    ports:
+      - "127.0.0.1:9090:9090"
+    mem_limit: 192m
+  tempo:
+    profiles: ["observability"]
+    image: grafana/tempo:2.8.2
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./observability/tempo.yaml:/etc/tempo.yaml:ro
+    ports:
+      # OTLP over HTTP, where the service sends its traces, and the query port.
+      - "127.0.0.1:4318:4318"
+      - "127.0.0.1:3200:3200"
+    mem_limit: 384m
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:12.1.0
+    environment:
+      # Local only: no sign-in, and whoever opens it may explore.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+      - tempo
+    mem_limit: 256m

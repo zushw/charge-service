@@ -37,6 +37,6 @@ class ApplicationStartIT {
                 .query(String.class)
                 .list();
 
-        assertThat(applied).containsExactly("1", "2", "3", "4", "5");
+        assertThat(applied).containsExactly("1", "2", "3", "4", "5", "6");
     }
 }

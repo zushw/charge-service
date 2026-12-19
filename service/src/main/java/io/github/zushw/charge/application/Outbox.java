@@ -16,6 +16,11 @@ public interface Outbox {
 
     void markFailed(UUID eventId, String error);
 
-    record Pending(UUID eventId, UUID chargeId, String payload) {
+    /** {@code traceparent} is the trace context saved with the event, or null. */
+    record Pending(UUID eventId, UUID chargeId, String payload, String traceparent) {
+
+        public Pending(UUID eventId, UUID chargeId, String payload) {
+            this(eventId, chargeId, payload, null);
+        }
     }
 }
