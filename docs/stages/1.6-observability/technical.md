@@ -21,7 +21,7 @@ the request that created it, through Kafka, to the call to the provider.
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
-**Waiting on the human:** the push of the branch.
+**Waiting on the human:** the decision on opening the PR.
 
 ## Problem
 

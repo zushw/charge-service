@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.6 (metrics, traces and a dashboard), Tier M, on branch `feat/observability`: implemented and checked, not pushed; waiting for the owner to approve the push. Plan: [`../stages/1.6-observability/technical.md`](../stages/1.6-observability/technical.md).
+Stage 1.6 (metrics, traces and a dashboard), Tier M, on branch `feat/observability`: implemented and checked, pushed on 2026-12-18; no PR yet. Plan: [`../stages/1.6-observability/technical.md`](../stages/1.6-observability/technical.md).
 
 Merged into develop on 2026-12-18: Stage 1.5, retries, dead letters and replay (zushw/charge-service#5).
 
