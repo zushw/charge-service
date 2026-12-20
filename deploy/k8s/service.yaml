@@ -1,0 +1,68 @@
+# The charge service. One copy here; deploy/k8s/scaling.yaml (Stage 1.8, task 4) sets 1 to 3.
+#
+# The `local` profile is on because it creates the one client whose key is `local-dev-key`, which the
+# load script uses; the key is public in this repository and the cluster is for one machine.
+# That profile sets the database, Kafka and provider addresses to localhost in
+# application-local.yaml, and a profile file beats application.yaml, so the variables
+# DB_URL, KAFKA_BOOTSTRAP_SERVERS and PROVIDER_URL would be ignored here. The SPRING_* and CHARGE_*
+# variables below come from the environment, which beats both files
+# (https://docs.spring.io/spring-boot/reference/features/external-config.html).
+#
+# PROCESSING_THREADS=1: the topic has 3 partitions and one thread reads one partition, so three
+# copies of one thread read all three.
+apiVersion: v1
+kind: Service
+metadata:
+  name: charge-service
+spec:
+  selector:
+    app: charge-service
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: charge-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: charge-service
+  template:
+    metadata:
+      labels:
+        app: charge-service
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: charge-service
+          image: charge-service:dev
+          ports:
+            - containerPort: 8080
+          env:
+            - { name: SPRING_PROFILES_ACTIVE, value: local }
+            - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/charges" }
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom: { secretKeyRef: { name: charge-db, key: username } }
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: { secretKeyRef: { name: charge-db, key: password } }
+            - { name: SPRING_KAFKA_BOOTSTRAP_SERVERS, value: "kafka:9092" }
+            - { name: CHARGE_PROVIDER_URL, value: "http://provider:8081" }
+            - { name: PROCESSING_THREADS, value: "1" }
+            # A first guess, set from the idle figure of 318.5 MiB with a 384 MB heap
+            # (deploy/README.md); the load run of task 5 decides whether it holds.
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xmx384m" }
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: 8080 }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: 8080 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 384Mi }
+            limits: { memory: 768Mi }

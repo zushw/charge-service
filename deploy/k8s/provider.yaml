@@ -1,0 +1,51 @@
+# The fake payment provider, unreliable on purpose: the shares are the ones the Stage 1.7 load used,
+# so a run here is comparable with those.
+apiVersion: v1
+kind: Service
+metadata:
+  name: provider
+spec:
+  selector:
+    app: provider
+  ports:
+    - port: 8081
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: provider
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: provider
+  template:
+    metadata:
+      labels:
+        app: provider
+    spec:
+      # Kubernetes would otherwise put the Service `provider` into this pod as PROVIDER_PORT=tcp://...,
+      # and Main.java:15 reads PROVIDER_PORT as its port number and dies with a NumberFormatException.
+      # Nothing here finds another pod by those variables: the names are DNS names.
+      enableServiceLinks: false
+      containers:
+        - name: provider
+          image: fake-provider:dev
+          ports:
+            - containerPort: 8081
+          env:
+            - { name: PROVIDER_ERROR_SHARE, value: "0.05" }
+            - { name: PROVIDER_SLOW_SHARE, value: "0.05" }
+            - { name: PROVIDER_DECLINE_SHARE, value: "0.05" }
+            - { name: PROVIDER_LOST_ANSWER_SHARE, value: "0" }
+            # By default it answers only calls from its own machine (it has no authentication); another
+            # pod is another machine to it, so the cluster asks for every interface.
+            - { name: PROVIDER_BIND_ADDRESS, value: "0.0.0.0" }
+            - { name: JAVA_TOOL_OPTIONS, value: "-Xmx128m" }
+          # It has no health route (a GET answers 404), so the probe only asks whether the port is open.
+          readinessProbe:
+            tcpSocket: { port: 8081 }
+            periodSeconds: 5
+          resources:
+            requests: { memory: 64Mi }
+            limits: { memory: 256Mi }

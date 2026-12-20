@@ -16,7 +16,7 @@ once with a copy killed in the middle.
 |---|---|---|---|
 | 1 | the cluster tool, installed in Ubuntu only, and a go/no-go measurement of memory | done | see the log |
 | 2 | container images of the service and of the fake provider | done | see the log |
-| 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | pending | — |
+| 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | done | see the log |
 | 4 | KEDA and the rule that sets the number of copies from the Kafka queue | pending | — |
 | 5 | the load run on the cluster, with a copy killed in the middle | pending | — |
 | 6 | README, results and the rule "several copies, one processing" | pending | — |
@@ -178,3 +178,22 @@ Proposed here, locked by the approval of this plan:
   `CHARGE_PROVIDER_URL`, which come from the environment and win over both files (Spring Boot's
   order of property sources, <https://docs.spring.io/spring-boot/reference/features/external-config.html>);
   task 3 proves it with a charge, not with the document.
+- `[finding]` (task 3, confirmed) The finding above held: with those variables a charge went
+  `PENDING` and then `SUCCEEDED` in the cluster within 4 seconds.
+- `[deviation]` (task 3) The provider's code changed, which the plan had not foreseen: it listened
+  only on the loopback (`FakeProvider.java`), so another pod could not call it. A variable
+  `PROVIDER_BIND_ADDRESS`, default `127.0.0.1`, was added, by the owner's choice on 2026-12-20 among
+  three options; test first, commit `eb08f37`. The service's code is untouched.
+- `[deviation]` (task 3) `k3d image import` was replaced by `docker save --platform linux/amd64`,
+  `docker cp` and `ctr images import` in `deploy/cluster-up.sh`: the k3d command fails here with a
+  missing content digest and still reports success. Before it was replaced, the cluster pulled
+  PostgreSQL (120,156,161 bytes, 6 min 57 s) and Kafka (51,737,873 bytes, 5 min) from the internet;
+  they are the images `compose.yaml` already uses and the owner had approved, but they were not in
+  the list of downloads of this plan, and the owner is told here.
+- `[finding]` (task 3) Three traps on the way, each documented in `deploy/README.md`: Kafka needs
+  every setting as a variable once one is set; Service variables injected into pods broke the
+  provider (`PROVIDER_PORT=tcp://...`), fixed with `enableServiceLinks: false`; a crashing
+  StatefulSet pod keeps its old template until deleted.
+- `[decision]` (task 3) Memory on the cluster, one service copy: 1794 MB used in the Ubuntu, 2122 MB
+  available (`free -m`); the pods hold 308, 275, 72 and 44 MiB. Two more service copies need about 620
+  MiB more, so three copies fit; the margin for the load generator is what task 5 will test.

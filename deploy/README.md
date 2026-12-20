@@ -67,6 +67,42 @@ k3d cluster stop charge     # frees the memory, keeps the images and the state
 k3d cluster start charge
 ```
 
+## The system on the cluster
+
+```bash
+sh deploy/build-images.sh    # the two images, after ./mvnw -DskipTests package
+sh deploy/cluster-up.sh      # creates or starts the cluster, loads the four images, applies deploy/k8s
+```
+
+`deploy/k8s/` holds PostgreSQL and Kafka (one pod each), the fake provider and the service, in the
+namespace `charge`, applied with `kubectl apply -k`. The data is in the pods and goes with them, like
+`docker compose down -v`. The service runs with `PROCESSING_THREADS=1`, so three copies read the
+three partitions. To reach it from the Ubuntu: `kubectl -n charge port-forward svc/charge-service 18080:8080`.
+
+Proof, 2026-12-20: with the cluster running, a charge posted through the port-forward was `PENDING`
+and then `SUCCEEDED` within 4 seconds, going through the service pod, PostgreSQL, Kafka and the
+provider pod; the same key sent again answered `201` with the same charge. Memory afterwards
+(`kubectl top pods -n charge`): service 308 MiB, Kafka 275 MiB, PostgreSQL 72 MiB, provider 44 MiB.
+The Ubuntu used 1794 MB in all (`free -m`; 473 MB before the cluster existed) with the KEDA pods
+installed and 2122 MB still available.
+
+Four things this took to get right, because each looks like another problem:
+
+- **The images are loaded with `docker save --platform` and `ctr images import`, not `k3d image
+  import`.** With this engine (Docker 29, images kept by containerd) the latter fails with
+  `ctr: content digest sha256:... not found` and still prints "Successfully imported", after which the
+  cluster pulls from the internet: PostgreSQL (120,156,161 bytes) took 6 min 57 s and Kafka
+  (51,737,873 bytes) 5 min, here.
+- **Kafka needs every setting as a variable.** The image reads its default file only while no
+  `KAFKA_*` variable is set; with one set, the start dies with `Missing required configuration
+  "process.roles"`. `deploy/k8s/kafka.yaml` writes out the whole default, with the advertised address
+  changed to the Service name `kafka`.
+- **`enableServiceLinks: false` on every pod.** Kubernetes puts each Service of the namespace into a
+  pod as variables (`PROVIDER_PORT=tcp://10.43.170.118:8081`), and the fake provider reads
+  `PROVIDER_PORT` as its port (`Main.java`), so it died with a `NumberFormatException`.
+- **A stuck StatefulSet pod is not replaced by a new template.** After fixing the Kafka settings, the
+  crashing `kafka-0` kept the old ones until it was deleted by hand.
+
 ## What an empty cluster costs (measured 2026-12-20)
 
 `free -m` in the Ubuntu, the column "used", and the Docker engine's total of 3917 MB:
