@@ -35,8 +35,8 @@ Programs holding an API key of their own.
 
 ## 4. What it is not, yet
 
-The provider is fake. Metrics, traces and one dashboard show where each charge is (profile `observability`).
+The provider is fake. Metrics, traces and one dashboard show where each charge is (profile `observability`). The system also runs on a local k3d cluster, with 1 to 3 copies of the service set by the work waiting in Kafka (`deploy/README.md`).
 
 ## 5. Questions to the owner
 
-A k6 load test (`load/`) shows the service taking 50 creations a second with nothing lost or duplicated; its results, before and after one change, are in `docs/load/results.md`.
+A k6 load test (`load/`) shows the service taking 50 creations a second with nothing lost or duplicated; its results, before and after one change, and on the cluster with a service copy killed in the middle, are in `docs/load/results.md`.

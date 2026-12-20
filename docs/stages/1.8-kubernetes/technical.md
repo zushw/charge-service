@@ -20,7 +20,7 @@ once with a copy killed in the middle.
 | 4 | KEDA and the rule that sets the number of copies from the Kafka queue | done | see the log |
 | 5 | the load run on the cluster, with a copy killed in the middle | done | see the log |
 | 6 | README, results and the rule "several copies, one processing" | done | see the log |
-| 7 | closes the documents | pending | — |
+| 7 | closes the documents | done | see the log (recount: `git log --oneline develop..HEAD`) |
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
@@ -83,18 +83,18 @@ Proposed here, locked by the approval of this plan:
 
 ## Acceptance criteria
 
-- [ ] k3d and kubectl are in Ubuntu only, with their sizes and sources written down; removing them is
+- [x] k3d and kubectl are in Ubuntu only, with their sizes and sources written down; removing them is
       one documented command — task 1
-- [ ] an empty cluster with KEDA stays within 1200 MB, measured — task 1
-- [ ] the two images build from the repository and a charge is created and reaches `SUCCEEDED`
+- [x] an empty cluster with KEDA stays within 1200 MB, measured — task 1
+- [x] the two images build from the repository and a charge is created and reaches `SUCCEEDED`
       through a container — task 2
-- [ ] one command applies the whole system; the service pod becomes ready through its readiness
+- [x] one command applies the whole system; the service pod becomes ready through its readiness
       probe and a charge reaches `SUCCEEDED` — task 3
-- [ ] with the queue empty there is 1 copy; under load it rises to 3 and, after the queue drains,
+- [x] with the queue empty there is 1 copy; under load it rises to 3 and, after the queue drains,
       returns to 1 — task 4, 5
-- [ ] after a 5-minute run at 50 a second with one service pod deleted in the middle, every count
+- [x] after a 5-minute run at 50 a second with one service pod deleted in the middle, every count
       in `load/check.sql` is 0 — task 5
-- [ ] the owner can run it from the README, and the results sit next to those of Stage 1.7 — task 6
+- [x] the owner can run it from the README, and the results sit next to those of Stage 1.7 — task 6
 
 ## Audit pre-flight
 

@@ -35,6 +35,13 @@
       "limit": 10,
       "owner": "whoever closes the next Stage of this area"
     },
+    "deploy": {
+      "description": "the system on the local cluster",
+      "code": ["deploy"],
+      "docs": ["vault/deploy"],
+      "limit": 10,
+      "owner": "whoever closes the next Stage of this area"
+    },
     "observability": {
       "description": "the numbers, traces and dashboard of the service",
       "code": ["observability"],
