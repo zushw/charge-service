@@ -11,3 +11,5 @@ resources:
   - kafka.yaml
   - provider.yaml
   - service.yaml
+  # A KEDA resource: needs KEDA installed first, which deploy/cluster-up.sh does.
+  - scaling.yaml

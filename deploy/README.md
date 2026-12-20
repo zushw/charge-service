@@ -103,6 +103,44 @@ Four things this took to get right, because each looks like another problem:
 - **A stuck StatefulSet pod is not replaced by a new template.** After fixing the Kafka settings, the
   crashing `kafka-0` kept the old ones until it was deleted by hand.
 
+## Several copies of the service, set by the queue
+
+KEDA (installed by `cluster-up.sh`, version 2.21.2) reads the lag of the group `charge-service` on the
+topic `charge.created` and sets the number of service copies between 1 and 3
+(`deploy/k8s/scaling.yaml`). The 3 is the topic's 3 partitions: a fourth copy would have nothing to read.
+Each copy runs 1 processing thread, so each partition has one reader.
+
+Measured 2026-12-20, 1,500 charges sent in 17 seconds (16 at a time) to a cluster with 1 copy:
+
+| Time after the last send | Copies | Lag KEDA read | Charges not finished |
+|---|---|---|---|
+| 0 s | 1 | 300 | 1,464 |
+| 8 s | 1 (3 wanted) | 300 | 1,428 |
+| 32 s | 3 | 300 | 1,261 |
+| 76 s | 3 | 300 | 442 |
+| 118 s | 3 | 0 | 2 |
+| 147 s | 1 | 0 | 1 |
+
+All 1,500 ended `SUCCEEDED` (1,424) or `FAILED` (76); none stayed unfinished. The copies went down about 30 s
+after the lag reached 0 (60-second wait set in `scaling.yaml`, plus the autoscaler's 15-second step). With one copy only, 2,890
+charges took about 7.5 minutes to drain (6 to 7 a second).
+
+Three traps found on the way:
+
+- **The operator and Kafka come up in any order, and a refused connection is remembered.** KEDA tried
+  Kafka while it was restarting and kept the failed state: for 7.5 minutes the first burst saw `1/1`
+  copies while the work piled up. Restarting the operator
+  (`kubectl -n keda delete pod -l app=keda-operator`) cleared it. `cluster-up.sh` now waits for KEDA
+  before it applies anything, but it does not wait for Kafka to be ready before KEDA first asks.
+- **The lag is read by the autoscaler under another name.** The object is `keda-hpa-charge-service`, and
+  the number it uses can be read with
+  `kubectl get --raw "/apis/external.metrics.k8s.io/v1beta1/namespaces/charge/s0-kafka-charge-created?labelSelector=scaledobject.keda.sh%2Fname%3Dcharge-service"`.
+- **Kafka restarted alone, with the service running, stalled the work.** In one run, after Kafka was
+  recreated (its data is not kept), 982 charges stayed `PENDING` for more than 3 minutes and Kafka logged
+  `OutOfOrderSequenceException` for the retry topic. My reading, not proven: the broker started counting
+  producer numbers again from 0 while an old service copy still held its own number 0. Recreating every
+  pod cleared it, and the run above, on a clean start, did not show it. See the plan's findings.
+
 ## What an empty cluster costs (measured 2026-12-20)
 
 `free -m` in the Ubuntu, the column "used", and the Docker engine's total of 3917 MB:

@@ -47,7 +47,9 @@ spec:
             - { name: KAFKA_CONTROLLER_QUORUM_VOTERS, value: "1@localhost:9093" }
             - { name: KAFKA_LISTENERS, value: "PLAINTEXT://:9092,CONTROLLER://:9093" }
             - { name: KAFKA_INTER_BROKER_LISTENER_NAME, value: "PLAINTEXT" }
-            - { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka:9092" }
+            # The full name, not `kafka`: KEDA's operator (another namespace) is told this address
+            # and has to resolve it; the service's own `kafka:9092` is only where it starts from.
+            - { name: KAFKA_ADVERTISED_LISTENERS, value: "PLAINTEXT://kafka.charge.svc.cluster.local:9092" }
             - { name: KAFKA_CONTROLLER_LISTENER_NAMES, value: "CONTROLLER" }
             - { name: KAFKA_LISTENER_SECURITY_PROTOCOL_MAP, value: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT" }
             - { name: KAFKA_LOG_DIRS, value: "/tmp/kraft-combined-logs" }

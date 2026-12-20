@@ -1,4 +1,4 @@
-# The charge service. One copy here; deploy/k8s/scaling.yaml (Stage 1.8, task 4) sets 1 to 3.
+# The charge service. One copy to start with; deploy/k8s/scaling.yaml sets 1 to 3 from the Kafka queue.
 #
 # The `local` profile is on because it creates the one client whose key is `local-dev-key`, which the
 # load script uses; the key is public in this repository and the cluster is for one machine.
@@ -25,7 +25,8 @@ kind: Deployment
 metadata:
   name: charge-service
 spec:
-  replicas: 1
+  # No `replicas` here on purpose: scaling.yaml owns the count, and a `kubectl apply` that carried
+  # `replicas: 1` would put it back to 1 in the middle of a load.
   selector:
     matchLabels:
       app: charge-service

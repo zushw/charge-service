@@ -31,6 +31,13 @@ for image in charge-service:dev fake-provider:dev postgres:17-alpine apache/kafk
     echo "imported $image"
 done
 
+# KEDA before the manifests: scaling.yaml is one of its resources, and its admission webhook has to be
+# answering when that is applied. The manifest is 782,690 bytes, from the release page of version 2.21.2.
+kubectl apply --server-side -f https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml >/dev/null
+for workload in keda-operator keda-metrics-apiserver keda-admission; do
+    kubectl -n keda rollout status "deployment/$workload" --timeout=300s
+done
+
 kubectl apply -k "$root/deploy/k8s"
 for workload in statefulset/postgres statefulset/kafka deployment/provider deployment/charge-service; do
     kubectl -n charge rollout status "$workload" --timeout=300s

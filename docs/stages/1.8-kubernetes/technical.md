@@ -17,7 +17,7 @@ once with a copy killed in the middle.
 | 1 | the cluster tool, installed in Ubuntu only, and a go/no-go measurement of memory | done | see the log |
 | 2 | container images of the service and of the fake provider | done | see the log |
 | 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | done | see the log |
-| 4 | KEDA and the rule that sets the number of copies from the Kafka queue | pending | — |
+| 4 | KEDA and the rule that sets the number of copies from the Kafka queue | done | see the log |
 | 5 | the load run on the cluster, with a copy killed in the middle | pending | — |
 | 6 | README, results and the rule "several copies, one processing" | pending | — |
 | 7 | closes the documents | pending | — |
@@ -197,3 +197,21 @@ Proposed here, locked by the approval of this plan:
 - `[decision]` (task 3) Memory on the cluster, one service copy: 1794 MB used in the Ubuntu, 2122 MB
   available (`free -m`); the pods hold 308, 275, 72 and 44 MiB. Two more service copies need about 620
   MiB more, so three copies fit; the margin for the load generator is what task 5 will test.
+- `[decision]` (task 4) The lag threshold stays 100: with 1,500 charges sent at once three copies
+  were wanted after 8 seconds and ready after 32, the lag was 0 after 118 seconds and the copies went
+  back to 1 after 147. One copy alone does 6 to 7 charges a second, so 100 is about 15 seconds of work.
+- `[deviation]` (task 4) The field `pollingInterval` was removed from the `ScaledObject`: with a minimum of
+  1 copy KEDA says it is not used (the autoscaler asks, every 15 seconds). The Deployment lost its
+  `replicas` line, so a later `kubectl apply` does not put the count back to 1 while KEDA wants 3.
+- `[deviation]` (task 4) Kafka's advertised address became the full name `kafka.charge.svc.cluster.local`:
+  the KEDA operator lives in another namespace and cannot resolve `kafka`.
+- `[finding]` (task 4) First burst (3,000 charges): 7.5 minutes at 1 copy while the work piled up. The
+  KEDA operator log shows `error creating kafka client ... connection refused` at the moment Kafka was
+  being recreated; restarting the operator fixed it. The wait for KEDA in `cluster-up.sh` does not cover
+  this order. Not fixed here; documented in `deploy/README.md`.
+- `[finding]` (task 4) Second burst, right after 1 to 3 copies on a Kafka recreated 12 minutes before:
+  982 charges stuck `PENDING`, all pods silent, Kafka log `OutOfOrderSequenceException` on
+  `charge.created-retry-0-0` (producer 0, incoming sequence 0, broker expected 295 / 13). Cleared by
+  recreating every pod; a repeat on a clean start (1,500 charges, 1 to 3 to 1) did not show it.
+  Cause not proven; the guess is in `deploy/README.md`. Task 5 runs on a clean start and must watch
+  for it when a service pod is deleted.
