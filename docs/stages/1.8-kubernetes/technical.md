@@ -1,0 +1,152 @@
+# Stage 1.8 — the system on a local cluster     ·  Tier: M
+
+## Why
+
+Everything so far runs as two jars on the owner's Windows machine, with PostgreSQL and Kafka in
+compose. Nothing shows that the service works as several copies at once, that a copy can die in the
+middle of a load without losing or duplicating a charge, or that the number of copies can follow the
+queue. When this Stage merges, the whole system (service, fake provider, PostgreSQL, Kafka) runs on
+a local Kubernetes cluster built from files in the repository; the number of service copies follows
+how many messages wait in Kafka, between 1 and 3; and the load test of Stage 1.7 is run against it,
+once with a copy killed in the middle.
+
+## State
+
+| # | Task | Status | Commit |
+|---|---|---|---|
+| 1 | the cluster tool, installed in Ubuntu only, and a go/no-go measurement of memory | pending | — |
+| 2 | container images of the service and of the fake provider | pending | — |
+| 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | pending | — |
+| 4 | KEDA and the rule that sets the number of copies from the Kafka queue | pending | — |
+| 5 | the load run on the cluster, with a copy killed in the middle | pending | — |
+| 6 | README, results and the rule "several copies, one processing" | pending | — |
+| 7 | closes the documents | pending | — |
+
+**Decisions closed after approval:** —
+**`[deviation]` / `[finding]` accumulated:** —
+**Waiting on the human:** approval of this plan, which includes the installs named in task 1.
+
+## Problem
+
+The code was written for several copies: the outbox and the stuck-charge sweep take rows with
+`for update skip locked` (`JdbcOutbox.java:66`, `JdbcCharges.java:116`), and the service answers the
+liveness and readiness questions (`application.yaml:89-91`, `probes.enabled: true`). None of it has
+ever run as more than one copy, and there is no image, no manifest and no cluster tool on the
+machine (`git ls-files | grep -i 'docker\|k8s\|kube'` finds only the two CI workflows).
+
+## Locked decisions
+
+From the owner, 2026-12-20:
+
+- The number of service copies follows the Kafka queue automatically (KEDA), not a fixed number.
+- PostgreSQL and Kafka run inside the cluster.
+- The topic keeps its 3 partitions (`MessagingConfiguration.java:28`), so the most useful copies are
+  3, one thread each (`PROCESSING_THREADS=1`); a fourth would sit idle, because one thread reads a
+  partition. The KEDA Kafka scaler caps the replicas at the partition count by its own rule
+  (<https://keda.sh/docs/2.21/scalers/apache-kafka/>).
+
+Proposed here, locked by the approval of this plan:
+
+- **The tool is k3d** (a wrapper that runs k3s, the small Kubernetes, in Docker), with kubectl, both
+  installed **inside the Ubuntu of WSL only**, in `/usr/local/bin`; nothing is installed on Windows.
+  Reason: memory. The engine has 3917 MB (`wsl -d Ubuntu -u root -- free -m`) and kind's own
+  quick start recommends 8 GB for Docker Desktop, 6 GB at least
+  (<https://kind.sigs.k8s.io/docs/user/quick-start/>). No source compares kind and k3d head to head;
+  that k3d is lighter is an **inference** from k3s being the small distribution, and task 1 measures it.
+- **The go/no-go of task 1:** an empty one-node cluster with KEDA installed may use at most 1200 MB
+  (`free -m`, difference of "used" before and after). Above that, the work stops and the owner
+  chooses (fewer copies, a smaller heap, or a different machine). The number is mine: PostgreSQL
+  (63 MiB) and Kafka (264 MiB) were measured under load, the service pods are not measured yet and
+  three of them with a 512 MB heap need about 1.5 GB or more, so 1200 MB of cluster leaves little.
+  The Docker limit in `~/.wslconfig` is **not** raised without asking.
+- **Versions:** KEDA 2.21.2, installed with `kubectl apply --server-side -f` of the release file
+  (<https://keda.sh/docs/2.21/deploy/>), so Helm is not needed; the k3s image is pinned to the
+  newest Kubernetes inside the range the KEDA 2.21 documentation says it was tested with (1.34 to
+  1.36, from the same site), not the latest.
+- **Where the files go:** `deploy/docker/` (two Dockerfiles) and `deploy/k8s/` (kustomize files,
+  applied with `kubectl apply -k`, built into kubectl). The `deploy/` folder ships in no image.
+- **Secrets:** the manifests carry only the throwaway values already public in `compose.yaml` and in
+  the `local` profile (database `charges`/`charges`, the local client key, the local operator key).
+  No real credential enters; the cluster is for the owner's machine only.
+- **Test order:** images, manifests and the scaling rule are infrastructure, and a test written
+  first would test the tool. Each task is proven by a run (the container answers; the pod is ready;
+  the replicas rise) and says so; the one Java-visible behaviour, "a copy killed in the middle loses
+  nothing", is proven by the existing `load/check.sql`, which has already been seen to go red.
+
+## Out of scope (explicit)
+
+- AWS and Terraform (Stage 1.10), Helm, an ingress, TLS, a second node, persistent volumes that
+  outlive the cluster.
+- More partitions (a decision of the owner, answered "keep 3").
+- Running the cluster in CI: CI keeps `./mvnw verify` and the documentation gate.
+- Changing the service's code, its API or its migrations.
+
+## Acceptance criteria
+
+- [ ] k3d and kubectl are in Ubuntu only, with their sizes and sources written down; removing them is
+      one documented command — task 1
+- [ ] an empty cluster with KEDA stays within 1200 MB, measured — task 1
+- [ ] the two images build from the repository and a charge is created and reaches `SUCCEEDED`
+      through a container — task 2
+- [ ] one command applies the whole system; the service pod becomes ready through its readiness
+      probe and a charge reaches `SUCCEEDED` — task 3
+- [ ] with the queue empty there is 1 copy; under load it rises to 3 and, after the queue drains,
+      returns to 1 — task 4, 5
+- [ ] after a 5-minute run at 50 a second with one service pod deleted in the middle, every count
+      in `load/check.sql` is 0 — task 5
+- [ ] the owner can run it from the README, and the results sit next to those of Stage 1.7 — task 6
+
+## Audit pre-flight
+
+| Item | Answer |
+|---|---|
+| Isolation boundary — what is scoped by the tenant or owner | N/A: no query changes |
+| Authorization — who can call, and how it is declared | no route changes; the cluster's Secret carries the public local keys, declared above |
+| Contract — what the consuming apps see change | nothing: same routes, same topic, same 3 partitions |
+| Persistence — migration, `down`, and order relative to the deploy | no migration; the service's own Flyway runs at start on the empty cluster database |
+| Throttle — does the route answer before a session exists? | N/A: no route changes |
+
+## Tasks
+
+| # | What it does | Files | How to verify |
+|---|---|---|---|
+| 1 | Installs k3d and kubectl in Ubuntu (sizes: 24,887,458 and 60,825,760 bytes, from the releases of `k3d-io/k3d` and `dl.k8s.io`), creates a one-node cluster pinned to a tested Kubernetes, installs KEDA, measures memory, deletes the cluster | `deploy/README.md` (commands, sizes, removal) | `free -m` before and after; `kubectl get nodes`; the go/no-go above |
+| 2 | Two Dockerfiles, one for the service jar and one for the provider jar, JDK 21 runtime, running as a non-root user | `deploy/docker/service.Dockerfile`, `deploy/docker/provider.Dockerfile` | build in the Ubuntu engine; run against compose; create a charge, see `SUCCEEDED`; image sizes and the pod's resident memory written down |
+| 3 | kustomize files for a namespace, PostgreSQL and Kafka (one pod each), the provider and the service (1 copy, probes, memory limits, `PROCESSING_THREADS=1`) | `deploy/k8s/*.yaml` (about 5 files) | `kubectl apply -k deploy/k8s`; pods ready; create a charge through a port-forward, see `SUCCEEDED` |
+| 4 | KEDA `ScaledObject` on the topic's consumer-group lag, 1 to 3 copies, the lag threshold chosen from the run | `deploy/k8s/scaling.yaml` | with no load: 1 pod; with a burst: 3 pods; after it drains: back to 1 (`kubectl get deploy -w`, the times written down) |
+| 5 | The Stage 1.7 load (50 a second, 5 minutes) against the cluster, with one service pod deleted by hand in the middle | `docs/load/results.md` (a new section) | k6 numbers; `load/check.sql` all 0; the replica count over time |
+| 6 | The README section "Run it on a local cluster", the rule that several copies still process a charge once, the decision record for k3d and KEDA | `README.md`, `docs/business-rules/10-charges.md`, `docs/adr/1_8_0001-kubernetes.md`, `docs/adr/INDEX.md` | `node tools/docs-check.mjs` |
+| 7 | Closes the documents: overview, roadmap (1.6 and 1.7 merged, 1.8 done), state board, vault note, the code-to-document map for `deploy/` | `docs/overview.md`, `docs/roadmap/step-1.md`, `docs/dev/state.md`, `vault/`, `tools/docs-check.map.json` | `node tools/docs-check.mjs` green on a clean tree |
+
+## Docs to touch
+
+- README (run on a cluster), the business rules of charges (one new rule, with its test being the run
+  of task 5), a decision record (k3d over kind, KEDA over a fixed number), the overview, the roadmap,
+  the state board, a vault note for `deploy/`, the code-to-document map.
+
+## Risks and points of attention
+
+- **Memory is the real risk.** 3917 MB for the cluster, KEDA, Kafka, PostgreSQL, the provider and up
+  to three service pods. → The go/no-go of task 1 stops early; heap and pod limits are set from
+  measured use in task 3, not guessed; if three copies do not fit, the owner decides between two
+  copies and a smaller heap.
+- **Kafka inside a cluster needs its advertised address to be the cluster's own.** A wrong one makes
+  clients connect and then hang. → Task 3 proves it with a real charge, not with a started pod.
+- **The load generator and the cluster share the same 4 cores**, so the numbers describe this
+  machine, as in Stage 1.7. → Said in the results, and the comparison with 1.7 is read as order of
+  magnitude, not as a benchmark.
+- **A killed copy.** The service sets no acknowledgement mode (`grep -rn -i 'ack-mode\|AckMode'
+  service/src/main` finds nothing), so the Spring Kafka default applies and a message not yet
+  acknowledged goes to another copy when the group rebalances; that is **inference** from how Kafka
+  consumer groups work, and task 5 observes it instead of trusting it. The backstop is the
+  stuck-charge sweep, which announces again a charge untouched for `charge.stuck.after`, 30 minutes
+  (`application.yaml`). → Task 5 does not wait 30 minutes for the sweep: it counts the charges not
+  final when the run ends, drains, and reports how long each took; any charge that waits for the
+  sweep is a finding.
+- **Documentation of KEDA changes between versions** (the trigger type is spelled differently in the
+  2.20 and 2.21 pages of the scaler). → The manifest is written from the page of the pinned version
+  and proven by the run.
+
+## Post-execution     <!-- filled DURING, not after -->
+
+- —
