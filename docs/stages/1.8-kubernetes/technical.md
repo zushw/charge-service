@@ -14,7 +14,7 @@ once with a copy killed in the middle.
 
 | # | Task | Status | Commit |
 |---|---|---|---|
-| 1 | the cluster tool, installed in Ubuntu only, and a go/no-go measurement of memory | pending | — |
+| 1 | the cluster tool, installed in Ubuntu only, and a go/no-go measurement of memory | done | see the log |
 | 2 | container images of the service and of the fake provider | pending | — |
 | 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | pending | — |
 | 4 | KEDA and the rule that sets the number of copies from the Kafka queue | pending | — |
@@ -23,8 +23,8 @@ once with a copy killed in the middle.
 | 7 | closes the documents | pending | — |
 
 **Decisions closed after approval:** —
-**`[deviation]` / `[finding]` accumulated:** —
-**Waiting on the human:** approval of this plan, which includes the installs named in task 1.
+**`[deviation]` / `[finding]` accumulated:** see Post-execution.
+**Waiting on the human:** nothing.
 
 ## Problem
 
@@ -149,4 +149,18 @@ Proposed here, locked by the approval of this plan:
 
 ## Post-execution     <!-- filled DURING, not after -->
 
-- —
+- `[decision]` (task 1) The go/no-go passed: an empty cluster with KEDA used 620 MB more than before
+  (473 to 1093 MB, `free -m`), under the 1200 MB limit; 2823 MB remained available. The method and
+  the table are in `deploy/README.md`.
+- `[deviation]` (task 1) kubectl v1.36.8 (59,662,498 bytes), not the v1.38.0 the plan named: kubectl is
+  supported one minor version either side of the server and the cluster is 1.36
+  (<https://kubernetes.io/releases/version-skew-policy/>). Same source, same kind of file.
+- `[deviation]` (task 1) The cluster was stopped (`k3d cluster stop charge`), not deleted as the task
+  said: pulling the k3s image and KEDA's images took about 6 minutes in all, and task 3 needs them
+  again. A stopped cluster holds no memory (`free -m`: 558 MB used afterwards).
+- `[decision]` (task 1) Traefik and servicelb are switched off in k3s; nothing here uses an ingress
+  or a load balancer, and each pod counts against 3917 MB. Metrics-server stays, to read pod memory.
+- `[finding]` (task 1) KEDA's operator restarted once while the cluster was starting. It waits for
+  KEDA's own metrics apiserver, which took about 3 minutes to pull its image; that is an
+  **inference** from the event log, not read in KEDA's source. Task 4 waits for all three pods to be
+  ready before creating the scaling rule.
