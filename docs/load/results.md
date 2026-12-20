@@ -1,6 +1,6 @@
 ---
 status: active
-updated_at: 2026-12-19
+updated_at: 2026-12-20
 ---
 
 # Load test results
@@ -124,3 +124,51 @@ the answers can be cut by kind and by 30-second window.
 
 **On the cache.** The plan says a cache enters only if the measurement justifies it. Reads were
 answered with a median of 6 ms and the database was not the limit, so none was added.
+
+## On the local cluster, with a copy lost in the middle (2026-12-20, Stage 1.8)
+
+The same load (`load/charges.js`, 50 a second for 5 minutes, same mix) run by a k6 Job inside the
+cluster against the `charge-service` Service (`deploy/run-load.sh`), so requests are spread over the
+copies. Changed from the runs above: the service and the fake provider are pods (1 processing thread
+per copy, KEDA keeps 1 to 3 copies, from the lag of `charge.created`), PostgreSQL and Kafka are pods
+with no disk kept, and every pod was recreated before each run. The fake provider's shares are the same.
+
+| | Copy deleted by force (run A) | Process killed with SIGKILL (run B) |
+|---|---|---|
+| Requests | 15001 (47.9 a second) | 15000 (48.3 a second) |
+| Created / repeated / read | 7529 / 2981 / 4491 | 7566 / 2986 / 4448 |
+| Failed requests | 0.00% | 0.01% (1 request, `connection refused`, at the second of the kill) |
+| Checks passed | 100.00% | 99.99% |
+| Duration median / p95 / p99 / max | 5.5 / 24.6 / 52.8 / 1285.1 ms | 5.5 / 20.9 / 38.7 / 1238.9 ms |
+| Dropped iterations | 0 | 0 |
+| Copies at the kill | 3 of 3 | 3 of 3 |
+| Most charges unfinished at once | 2279 | 2929 |
+| From the end of the run until none unfinished | at most 4 minutes 25 seconds (3 left at 18:57:10, 0 seen at 18:58:45) | 3 minutes 36 seconds (0 at 19:09:27) |
+| After the drain | 7529 charges: 7132 `SUCCEEDED`, 397 `FAILED`, 0 parked | 7565 charges: 7128 `SUCCEEDED`, 437 `FAILED`, 0 parked |
+| `load/check.sql`, every count of problems | 0 | 0 |
+| Memory of a service pod at the end | 325 to 391 MiB (limit 768) | 331 to 379 MiB (limit 768) |
+
+Reading it:
+
+- **Nothing was lost or done twice.** In both runs the checks are 0: no charge unfinished, none without
+  an event, no key with two charges, no event without a charge. The 7565 accepted charges in run B are
+  the 7566 created minus the one request refused at the kill (that one got an error, not a charge).
+- **Run A did not test a crash.** `kubectl delete --force` still sends SIGTERM first: Kafka's log shows
+  the 8 consumers of the copy sending leave-group at the same second, and the other two copies had the
+  partitions 3 seconds later. Run B kills the process (`deploy/run-load.sh`, `KILL=crash`): the dead
+  copy's consumers never said goodbye, the container restarted (16 seconds after the kill it joined the
+  group, which then had 24 members again at 46 seconds), and in that time the backlog grew faster
+  (1,446 unfinished at 19:03:28, 1,879 at 19:03:52).
+- **The one failed request is the price of a crash behind a Service.** For about a second the Service
+  still sent requests to the dead copy. A caller that repeats the request with the same idempotency
+  key is safe (a repeated key returns the same charge, rule in `docs/business-rules/10-charges.md`).
+- **The backlog is the same finding as Stage 1.7, smaller.** 25 charges a second arrive and 3 copies
+  with 1 thread each finish about 20 a second, so the queue grows during the run (up to 2,279 and 2,929)
+  and drains after it in 3.5 to 4.5 minutes; the single process with 3 threads took 7 minutes 31 seconds
+  for 4,124. The API answers did not depend on it: p99 under 53 ms in both runs, goal 500 ms.
+- **The p99 is not compared with the 28.4 ms above.** The earlier runs have the service on Windows and
+  the generator in another container; here everything shares the 4 cores of the Ubuntu engine. The
+  unexplained single answers over 1 second (max 1285 and 1239 ms) are the same as in the earlier runs.
+- **Memory.** Used by the cluster at the end of run B: 2 service pods at 340 and 379 MiB, Kafka 278,
+  PostgreSQL 103, provider 75 (`kubectl top`). The limit of 768 MiB for a service pod has never been
+  reached (highest 409 MiB, in the burst of 3,000).

@@ -18,7 +18,7 @@ once with a copy killed in the middle.
 | 2 | container images of the service and of the fake provider | done | see the log |
 | 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | done | see the log |
 | 4 | KEDA and the rule that sets the number of copies from the Kafka queue | done | see the log |
-| 5 | the load run on the cluster, with a copy killed in the middle | pending | — |
+| 5 | the load run on the cluster, with a copy killed in the middle | done | see the log |
 | 6 | README, results and the rule "several copies, one processing" | pending | — |
 | 7 | closes the documents | pending | — |
 
@@ -215,3 +215,14 @@ Proposed here, locked by the approval of this plan:
   recreating every pod; a repeat on a clean start (1,500 charges, 1 to 3 to 1) did not show it.
   Cause not proven; the guess is in `deploy/README.md`. Task 5 runs on a clean start and must watch
   for it when a service pod is deleted.
+- `[deviation]` (task 5) The generator runs as a Job inside the cluster (`deploy/load/k6-job.yaml`,
+  `deploy/run-load.sh`), not from the Ubuntu engine: through `kubectl port-forward` every request would
+  go to one pod, and deleting that pod would cut the generator's own connection. k6's image
+  (`grafana/k6:1.1.0`, 110 MB) was already in the engine from Stage 1.7 and goes into the cluster with
+  the same save and import used for the others; nothing was downloaded.
+- `[finding]` (task 5) `kubectl delete pod --force --grace-period=0` is not a crash: the process still
+  gets SIGTERM and its consumers leave the group in order (Kafka log). Run A (that command) and run B
+  (SIGKILL to the container, `KILL=crash`) are both in `docs/load/results.md`; only B is a crash. Both
+  ended with every count of problems in `load/check.sql` at 0; B had 1 refused request of 15,000.
+- `[decision]` (task 5) The memory limit of 768 MiB for a service pod stays: highest use measured was
+  409 MiB. The request stays 384 MiB.
