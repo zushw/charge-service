@@ -1,6 +1,6 @@
 ---
 status: active
-updated_at: 2026-12-17
+updated_at: 2026-12-19
 ---
 
 # Charges
@@ -13,4 +13,6 @@ updated_at: 2026-12-17
 | BR-CHG-4 | A client never reads another client's charge, nor learns that it exists. | LIVE | `JdbcCharges.java` | tenant `ChargeApiIT`, `JdbcChargesIT` |
 | BR-CHG-5 | Nothing but the health check answers without a valid API key. | LIVE | `ApiKeyFilter.java` | authz `ApiKeyFilterIT` |
 
-Scoreboard of this file: 5 rules.
+| BR-CHG-6 | Under 50 creations a second, with repeated keys mixed in, no charge is lost, left without an event or created twice; a repeated key returns the first charge. | LIVE | `ChargeService.java`, `V2__create_charge.sql`, `V3__create_outbox.sql` | load `load/charges.js` and `load/check.sql`, run by hand (`docs/load/results.md`) |
+
+Scoreboard of this file: 6 rules.

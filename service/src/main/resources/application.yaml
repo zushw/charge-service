@@ -23,6 +23,8 @@ spring:
       observation-enabled: true
     listener:
       observation-enabled: true
+      # One thread reads each partition (the topics have 3); the retry topics take the same number.
+      concurrency: ${PROCESSING_THREADS:3}
     consumer:
       group-id: charge-service
       # A group that has never read starts at the beginning: nothing announced is skipped.
@@ -48,6 +50,8 @@ charge:
     after: 30m
     period: 5m
   processing:
+    # One thread reads each partition (the topics have 3). Measured in docs/load/results.md.
+    threads: ${PROCESSING_THREADS:3}
     # A message held up only because the provider is unavailable is given up on, and its charge
     # parked, after this long. It counts from the arrival of the message at the topic it is in.
     give-up-after: 1h

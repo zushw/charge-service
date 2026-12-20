@@ -130,6 +130,14 @@ host (a Docker engine inside WSL), start with `HOST_GATEWAY=<the host's address>
 
 Without the `local` profile only one trace in ten is kept (`management.tracing.sampling.probability`).
 
+## Load test
+
+A k6 script in [`load/`](load/README.md) sends 50 creations a second for 5 minutes (with repeated keys
+and reads mixed in) and a set of queries asks the database afterwards whether anything was lost or
+duplicated. The numbers, before and after the change they led to, are in
+[`docs/load/results.md`](docs/load/results.md). The consumer of the charge topics reads with
+`PROCESSING_THREADS` threads (3 by default, one for each partition).
+
 ## Test it
 
 ```bash

@@ -53,6 +53,7 @@
     "docs/roadmap/": { "type": "process", "reason": "idem" },
     "docs/dev/": { "type": "process", "reason": "process documents age with the process; state.md is checked by board-fresh" },
     "docs/overview.md": { "type": "descriptive", "reason": "leaves draft when the owner validates; a claim in it points at the rule or note that owns the fact" },
+    "docs/load/": { "type": "measurement", "reason": "dated runs on one machine; a new run is added beside the old, never refreshed by commit count" },
     "docs/test-strategy.md": { "type": "diagnosis", "reason": "a dated measurement; remeasured as a task, not refreshed by commit count" },
     "vault/00-MAP.md": { "type": "index", "reason": "index of the notes; each note declares its own last_verified_commit" },
     ".claude/": { "type": "harness-law", "reason": "the harness's own rules and skills; pruned by hand under writing-for-agents" },

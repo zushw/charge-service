@@ -25,7 +25,8 @@ class RetryConfiguration extends RetryTopicConfigurationSupport {
 
     @Bean
     RetryTopicConfiguration chargeRetries(KafkaTemplate<Object, Object> kafka,
-            @Value("${charge.retry.waits}") List<Duration> waits) {
+            @Value("${charge.retry.waits}") List<Duration> waits,
+            @Value("${charge.processing.threads}") int threads) {
         return RetryTopicConfigurationBuilder.newInstance()
                 .includeTopic(KafkaEventSender.TOPIC)
                 .maxAttempts(waits.size() + 1)
@@ -33,6 +34,8 @@ class RetryConfiguration extends RetryTopicConfigurationSupport {
                 .suffixTopicsWithIndexValues()
                 // Equal waits still get a topic each.
                 .sameIntervalTopicReuseStrategy(SameIntervalTopicReuseStrategy.MULTIPLE_TOPICS)
+                // One thread for each partition of every topic of the chain; more would stay idle.
+                .concurrency(threads)
                 .autoCreateTopics(true, 3, (short) 1)
                 .dltHandlerMethod("chargeCreatedListener", "giveUp")
                 .create(kafka);
