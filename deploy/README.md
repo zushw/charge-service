@@ -26,6 +26,26 @@ the cluster's server (<https://kubernetes.io/releases/version-skew-policy/>), an
 because that is inside the range the KEDA 2.21 documentation says it was tested with, 1.34 to 1.36
 (<https://keda.sh/docs/2.21/deploy/>).
 
+## The images
+
+`deploy/docker/` has one Dockerfile for the service and one for the fake provider. Both start from
+`eclipse-temurin:21-jre` (Docker Hub; 115,552,798 bytes as stored, 462 MB as `docker images` shows
+it), the same Temurin 21 that CI builds with, copy one jar and run it as the fixed user `10001`, never
+root. The service image has no profile and no key: everything comes in as environment variables.
+
+```bash
+./mvnw -DskipTests package
+sh deploy/build-images.sh      # in the Ubuntu, where the Docker engine is
+```
+
+It produces `charge-service:dev` (570 MB) and `fake-provider:dev` (462 MB). Proof, 2026-12-20: both
+containers started against PostgreSQL and Kafka from compose on the host network, with
+`SPRING_PROFILES_ACTIVE=local` and `-Xmx384m` for the service; `/actuator/health` answered `UP`;
+`docker exec ... id` showed `uid=10001(app)` in both; a charge posted with the local key went
+`PENDING` and then `SUCCEEDED`. After that one charge the service container held 318.5 MiB and the
+provider 50.9 MiB (`docker stats --no-stream`); this is idle memory, and the pod limits are set from
+the load run, not from it.
+
 ## Create it, and stop it
 
 ```bash

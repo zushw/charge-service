@@ -15,7 +15,7 @@ once with a copy killed in the middle.
 | # | Task | Status | Commit |
 |---|---|---|---|
 | 1 | the cluster tool, installed in Ubuntu only, and a go/no-go measurement of memory | done | see the log |
-| 2 | container images of the service and of the fake provider | pending | — |
+| 2 | container images of the service and of the fake provider | done | see the log |
 | 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | pending | — |
 | 4 | KEDA and the rule that sets the number of copies from the Kafka queue | pending | — |
 | 5 | the load run on the cluster, with a copy killed in the middle | pending | — |
@@ -164,3 +164,17 @@ Proposed here, locked by the approval of this plan:
   KEDA's own metrics apiserver, which took about 3 minutes to pull its image; that is an
   **inference** from the event log, not read in KEDA's source. Task 4 waits for all three pods to be
   ready before creating the scaling rule.
+- `[decision]` (task 2) The base image is `eclipse-temurin:21-jre`, chosen by the owner over the
+  Alpine one (115,552,798 against about 76.7 MB compressed, Docker Hub). A Dockerfile cannot be
+  written test-first, so the proof is a run: both containers up, `/actuator/health` `UP`, user
+  `10001`, a charge `PENDING` then `SUCCEEDED` (details in `deploy/README.md`).
+- `[decision]` (task 2) The images take the jar from a temporary folder holding only that jar
+  (`deploy/build-images.sh`), so the engine is not sent the whole `target/` folder; the jars are
+  built by `./mvnw -DskipTests package`, which finished in under a minute here.
+- `[finding]` (task 2) The `local` profile sets `spring.datasource.url` itself
+  (`application-local.yaml`), and a profile file beats `application.yaml`, so in the cluster the
+  variables `DB_URL`, `KAFKA_BOOTSTRAP_SERVERS` and `PROVIDER_URL` would be ignored under that
+  profile. Task 3 uses `SPRING_DATASOURCE_URL`, `SPRING_KAFKA_BOOTSTRAP_SERVERS` and
+  `CHARGE_PROVIDER_URL`, which come from the environment and win over both files (Spring Boot's
+  order of property sources, <https://docs.spring.io/spring-boot/reference/features/external-config.html>);
+  task 3 proves it with a charge, not with the document.
