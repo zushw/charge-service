@@ -2,14 +2,22 @@ package io.github.zushw.provider;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.io.IOException;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.NetworkInterface;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -45,6 +53,22 @@ class FakeProviderTest {
         assertThat(second.body()).isEqualTo(first.body());
         assertThat(provider.paymentsTaken()).isOne();
         assertThat(provider.requestsToCharge("c-1")).isEqualTo(2);
+    }
+
+    @Test
+    void listensOnThisMachineOnlyUnlessToldOtherwise() {
+        assertThat(provider.address().isLoopbackAddress()).isTrue();
+    }
+
+    @Test
+    void listensOnTheAddressItIsGivenSoAnotherPodCanReachIt() throws Exception {
+        var elsewhere = addressOfAnotherInterface();
+        assumeTrue(elsewhere != null, "this machine has no address besides the loopback");
+
+        try (var open = FakeProvider.start(InetAddress.getByName("0.0.0.0"), 0, Map.of())) {
+            assertThat(canConnect(elsewhere, open.port())).as("given 0.0.0.0").isTrue();
+        }
+        assertThat(canConnect(elsewhere, provider.port())).as("by default").isFalse();
     }
 
     @Test
@@ -122,5 +146,29 @@ class FakeProviderTest {
 
     private URI uri(String path) {
         return URI.create("http://localhost:" + provider.port() + path);
+    }
+
+    /** An IPv4 address of this machine that is not the loopback, as another pod would reach it, or null. */
+    private static InetAddress addressOfAnotherInterface() throws IOException {
+        for (var iface : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            if (!iface.isUp() || iface.isLoopback()) {
+                continue;
+            }
+            for (var address : Collections.list(iface.getInetAddresses())) {
+                if (address instanceof Inet4Address && !address.isLoopbackAddress() && !address.isLinkLocalAddress()) {
+                    return address;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean canConnect(InetAddress address, int port) {
+        try (var socket = new Socket()) {
+            socket.connect(new InetSocketAddress(address, port), 1000);
+            return true;
+        } catch (IOException refused) {
+            return false;
+        }
     }
 }

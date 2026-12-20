@@ -72,7 +72,9 @@ charge, and only then asks it to charge. A final status never changes.
 
 The fake provider fails on purpose. The shares, from 0 to 1, come from `PROVIDER_ERROR_SHARE`,
 `PROVIDER_LOST_ANSWER_SHARE`, `PROVIDER_SLOW_SHARE` and `PROVIDER_DECLINE_SHARE`; it keeps its
-payments in memory, so restarting it forgets them.
+payments in memory, so restarting it forgets them. It answers only calls from its own machine, since
+it has no authentication; `PROVIDER_BIND_ADDRESS` (for example `0.0.0.0`) is how a container lets
+another container call it.
 
 ## When something fails
 
