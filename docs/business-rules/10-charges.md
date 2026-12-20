@@ -1,6 +1,6 @@
 ---
 status: active
-updated_at: 2026-12-19
+updated_at: 2026-12-20
 ---
 
 # Charges
@@ -15,4 +15,6 @@ updated_at: 2026-12-19
 
 | BR-CHG-6 | Under 50 creations a second, with repeated keys mixed in, no charge is lost, left without an event or created twice; a repeated key returns the first charge. | LIVE | `ChargeService.java`, `V2__create_charge.sql`, `V3__create_outbox.sql` | load `load/charges.js` and `load/check.sql`, run by hand (`docs/load/results.md`) |
 
-Scoreboard of this file: 6 rules.
+| BR-CHG-7 | With several copies of the service running, and one lost at any moment, no charge is lost, left without an event, created twice or taken by two copies at once. | LIVE | `JdbcOutbox.java`, `JdbcCharges.java` (rows taken with `for update skip locked`), the consumer group of `charge.created` | load on the cluster, `deploy/run-load.sh` and `load/check.sql`, run by hand (`docs/load/results.md`) |
+
+Scoreboard of this file: 7 rules.

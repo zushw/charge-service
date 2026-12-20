@@ -132,6 +132,25 @@ host (a Docker engine inside WSL), start with `HOST_GATEWAY=<the host's address>
 
 Without the `local` profile only one trace in ten is kept (`management.tracing.sampling.probability`).
 
+## Run it on a local cluster
+
+The whole system also runs on a one-machine Kubernetes cluster (k3d), with PostgreSQL and Kafka as pods
+and the number of service copies set by the work waiting in Kafka (1 to 3, KEDA). It runs inside the
+Ubuntu of WSL, where the Docker engine is; what is installed, from where, how much memory it takes and
+the traps found are in [`deploy/README.md`](deploy/README.md).
+
+```bash
+./mvnw -DskipTests package        # the two jars
+sh deploy/build-images.sh         # the images charge-service:dev and fake-provider:dev
+sh deploy/cluster-up.sh           # cluster, KEDA, the system; waits until every pod is ready
+sh deploy/run-load.sh             # 50 a second for 5 minutes, one copy killed at the 150th second
+k3d cluster stop charge           # when done: frees the memory, keeps the state
+```
+
+The data lives in the pods and is gone when they are recreated; this is a place to try the system,
+not to keep anything. The result of the load run, with a copy killed in the middle, is in
+[`docs/load/results.md`](docs/load/results.md).
+
 ## Load test
 
 A k6 script in [`load/`](load/README.md) sends 50 creations a second for 5 minutes (with repeated keys

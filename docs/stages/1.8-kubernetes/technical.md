@@ -19,7 +19,7 @@ once with a copy killed in the middle.
 | 3 | PostgreSQL, Kafka, provider and service on the cluster, with one copy | done | see the log |
 | 4 | KEDA and the rule that sets the number of copies from the Kafka queue | done | see the log |
 | 5 | the load run on the cluster, with a copy killed in the middle | done | see the log |
-| 6 | README, results and the rule "several copies, one processing" | pending | — |
+| 6 | README, results and the rule "several copies, one processing" | done | see the log |
 | 7 | closes the documents | pending | — |
 
 **Decisions closed after approval:** —
@@ -226,3 +226,6 @@ Proposed here, locked by the approval of this plan:
   ended with every count of problems in `load/check.sql` at 0; B had 1 refused request of 15,000.
 - `[decision]` (task 5) The memory limit of 768 MiB for a service pod stays: highest use measured was
   409 MiB. The request stays 384 MiB.
+- `[decision]` (task 6) The new rule is BR-CHG-7 in `10-charges.md`, as the plan said, though
+  `30-processing.md` holds the other rules about redelivery; it is about charges as a whole under
+  several copies. Its test is the run, as BR-CHG-6's is: by hand, with the numbers in the results file.
