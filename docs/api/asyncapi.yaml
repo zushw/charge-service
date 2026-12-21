@@ -9,6 +9,8 @@ info:
     Every committed charge is announced on charge.created through an outbox, at least once: a
     consumer must expect the same eventId again. The service is also the consumer that takes each
     announced charge to the payment provider.
+    One charge can also be announced again under a new eventId (an operator's replay, or the sweep of
+    stuck charges), so what must happen once per charge is told apart by chargeId.
 
 defaultContentType: application/json
 
@@ -53,7 +55,9 @@ operations:
       $ref: '#/channels/chargeCreated'
   processCharge:
     action: receive
-    summary: Takes the charge to the provider. Only chargeId is read from the message.
+    summary: >-
+      Takes the charge to the provider. Reads chargeId from the message and, from the record, its
+      timestamp, from which the hour of an unavailable provider counts.
     bindings:
       kafka:
         groupId:
@@ -68,7 +72,9 @@ operations:
       $ref: '#/channels/chargeCreatedRetry'
   parkCharge:
     action: receive
-    summary: Records the charge as parked, with the reason.
+    summary: >-
+      Records the charge as parked. The reason comes from the headers kafka_exception-cause-fqcn and
+      kafka_exception-message that Spring Kafka adds; without them it is "unknown: unknown".
     channel:
       $ref: '#/channels/chargeCreatedDeadLetter'
 
@@ -82,7 +88,9 @@ components:
         properties:
           traceparent:
             type: string
-            description: The trace of the request that created the charge (W3C Trace Context).
+            description: >-
+              W3C Trace Context of what wrote the event: the creating request, the operator's replay or
+              the run of the sweep.
       bindings:
         kafka:
           key:

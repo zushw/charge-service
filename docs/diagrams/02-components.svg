@@ -34,7 +34,8 @@
 <rect x="840" y="356" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
 <rect x="840" y="400" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
 <polyline points="270,215 380,215" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="380,215 370,210.5 370,219.5" fill="#1e1e1e"/>
-<polyline points="270,455 380,455" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="380,455 370,450.5 370,459.5" fill="#1e1e1e"/>
+<polyline points="270,440 380,440" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="380,440 370,435.5 370,444.5" fill="#1e1e1e"/>
+<polyline points="270,578 380,578" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="380,578 370,573.5 370,582.5" fill="#1e1e1e"/>
 <polyline points="820,190 710,190" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="710,190 720,194.5 720,185.5" fill="#1e1e1e"/>
 <polyline points="820,385 710,385" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="710,385 720,389.5 720,380.5" fill="#1e1e1e"/>
 <polyline points="545,510 545,530" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="545,530 549.5,520 540.5,520" fill="#1e1e1e"/>
@@ -43,7 +44,7 @@
 <text x="12" y="116" font-size="16" text-anchor="start" fill="#5c5f66">adapter.web (drives)</text>
 <text x="135" y="158" font-size="16" text-anchor="middle" fill="#1e1e1e">ChargeController</text>
 <text x="135" y="210" font-size="16" text-anchor="middle" fill="#1e1e1e">OperatorController</text>
-<text x="135" y="262" font-size="16" text-anchor="middle" fill="#1e1e1e">ApiKeyFilter</text>
+<text x="135" y="260.5" font-size="12" text-anchor="middle" fill="#1e1e1e">ApiKeyFilter, KeyKindInterceptor</text>
 <text x="135" y="314" font-size="16" text-anchor="middle" fill="#1e1e1e">ProblemHandler</text>
 <text x="12" y="386" font-size="16" text-anchor="start" fill="#5c5f66">adapter.messaging</text>
 <text x="135" y="428" font-size="16" text-anchor="middle" fill="#1e1e1e">ChargeCreatedListener</text>
@@ -75,7 +76,8 @@
 <text x="950" y="378.3" font-size="14" text-anchor="middle" fill="#1e1e1e">HttpPaymentProvider</text>
 <text x="950" y="422.3" font-size="14" text-anchor="middle" fill="#1e1e1e">GuardedPaymentProvider</text>
 <rect x="302.1" y="206.3" width="45.8" height="17.5" fill="#ffffff"/><text x="325" y="220.3" font-size="14" text-anchor="middle" fill="#1e1e1e">calls</text>
-<rect x="302.1" y="446.3" width="45.8" height="17.5" fill="#ffffff"/><text x="325" y="460.3" font-size="14" text-anchor="middle" fill="#1e1e1e">calls</text>
+<rect x="302.1" y="431.3" width="45.8" height="17.5" fill="#ffffff"/><text x="325" y="445.3" font-size="14" text-anchor="middle" fill="#1e1e1e">calls</text>
+<rect x="279.4" y="560.5" width="91.2" height="35" fill="#ffffff"/><text x="325" y="574.5" font-size="14" text-anchor="middle" fill="#1e1e1e">implements</text><text x="325" y="592" font-size="14" text-anchor="middle" fill="#1e1e1e">EventSender</text>
 <rect x="723.2" y="181.3" width="83.6" height="17.5" fill="#ffffff"/><text x="765" y="195.3" font-size="14" text-anchor="middle" fill="#1e1e1e">implements</text>
 <rect x="723.2" y="376.3" width="83.6" height="17.5" fill="#ffffff"/><text x="765" y="390.3" font-size="14" text-anchor="middle" fill="#1e1e1e">implements</text>
 </svg>

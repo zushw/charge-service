@@ -63,8 +63,8 @@ The last line rests on the provider: without that promise on its side, this serv
 
 - A failing charge moves along six retry topics, waiting longer each time, holding nothing behind it.
 - After the last one it reaches the dead letter topic and is recorded in `parked_charge`.
-- While the provider is down, no attempt is spent: the message stays where it is. After one hour it
-  is parked.
+- Once the provider is taken as down (the failures until then spend attempts), no more are spent:
+  the message stays where it is. After one hour it is parked.
 - An operator lists the parked charges and replays them.
 - Every 5 minutes, a charge with no final status, not parked, not waiting to be sent and untouched
   for 30 minutes is announced again.

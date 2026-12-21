@@ -115,8 +115,9 @@ sleep 40
 curl -s http://localhost:8080/actuator/prometheus | grep '^charge_provider_down'
 ```
 
-`charge_provider_down 1.0`: the circuit is open, the charges wait in `PROCESSING` and none of their
-attempts is spent. Start the quiet provider again; within about a minute `show` answers `SUCCEEDED` for
+`charge_provider_down 1.0`: the circuit is open and the charges wait in `PROCESSING`. The first calls
+failed as any failure does, each spending one attempt of its charge (the log says it will be tried
+again); after ten of them the circuit opened, and from then on no attempt is spent. Start the quiet provider again; within about a minute `show` answers `SUCCEEDED` for
 each.
 
 ## 6. A charge is given up on, and replayed

@@ -65,6 +65,9 @@ that tenant scoping had to go one layer down costs the whole task; answering the
 here costs five lines, and it is where the human can still disagree cheaply. They do not replace the
 audit: they become the answer **to be checked** later, and a divergence is a `[deviation]`.
 
+**Rules that cite what changes.** Run `grep -rn <file name> docs/business-rules` for every production
+file in the *Files* column, and name in the plan each rule found and whether its sentence still holds.
+
 ---
 
 ## 2.1 Every count in the plan is produced with the command that will produce it again

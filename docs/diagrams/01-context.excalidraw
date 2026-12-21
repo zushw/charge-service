@@ -1029,7 +1029,7 @@
   },
   {
    "id": "01-context-28",
-   "type": "arrow",
+   "type": "line",
    "x": 490,
    "y": 330,
    "width": 0,
@@ -1072,14 +1072,14 @@
    "startBinding": null,
    "endBinding": null,
    "startArrowhead": null,
-   "endArrowhead": "arrow"
+   "endArrowhead": null
   },
   {
    "id": "01-context-29",
    "type": "text",
-   "x": 421.96,
+   "x": 418.18,
    "y": 381.25,
-   "width": 136.08,
+   "width": 143.64000000000001,
    "height": 17.5,
    "angle": 0,
    "strokeColor": "#1e1e1e",
@@ -1100,8 +1100,8 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "numbers and traces",
-   "originalText": "numbers and traces",
+   "text": "signals (diagram 8)",
+   "originalText": "signals (diagram 8)",
    "fontSize": 14,
    "fontFamily": 2,
    "textAlign": "center",

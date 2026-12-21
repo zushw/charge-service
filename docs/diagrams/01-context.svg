@@ -13,7 +13,7 @@
 <polyline points="830,275 600,275" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="600,275 610,279.5 610,270.5" fill="#1e1e1e"/>
 <polyline points="600,310 830,405" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="830,405 822.4,397 819,405.3" fill="#1e1e1e"/>
 <rect x="380" y="450" width="220" height="60" rx="8" fill="#d0bfff" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
-<polyline points="490,330 490,450" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/><polygon points="490,450 494.5,440 485.5,440" fill="#1e1e1e"/>
+<polyline points="490,330 490,450" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="0" y="24" font-size="24" text-anchor="start" fill="#1e1e1e">Context: who talks to the service, and what it talks to</text>
 <text x="85" y="171" font-size="16" text-anchor="middle" fill="#1e1e1e">Client</text><text x="85" y="191" font-size="16" text-anchor="middle" fill="#1e1e1e">(a shop)</text>
 <text x="85" y="341" font-size="16" text-anchor="middle" fill="#1e1e1e">Operator</text>
@@ -28,5 +28,5 @@
 <rect x="684.5" y="270.3" width="60.9" height="17.5" fill="#ffffff"/><text x="715" y="284.3" font-size="14" text-anchor="middle" fill="#1e1e1e">consume</text>
 <rect x="646.7" y="348.8" width="136.5" height="17.5" fill="#ffffff"/><text x="715" y="362.8" font-size="14" text-anchor="middle" fill="#1e1e1e">HTTP: ask, charge</text>
 <text x="490" y="476" font-size="16" text-anchor="middle" fill="#1e1e1e">Prometheus, Tempo</text><text x="490" y="496" font-size="16" text-anchor="middle" fill="#1e1e1e">and Grafana</text>
-<rect x="418" y="381.3" width="144.1" height="17.5" fill="#ffffff"/><text x="490" y="395.3" font-size="14" text-anchor="middle" fill="#1e1e1e">numbers and traces</text>
+<text x="490" y="395.3" font-size="14" text-anchor="middle" fill="#1e1e1e">signals (diagram 8)</text>
 </svg>

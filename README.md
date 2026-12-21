@@ -64,7 +64,8 @@ same, with nothing created.
 A charge and its event are saved together, and a routine publishes pending events to the
 `charge.created` topic twice a second, keyed by charge id. The message is shaped like
 [this example](service/src/test/resources/contracts/charge-created.v1.json). Delivery is at least
-once: consumers must expect the same `eventId` again.
+once: consumers must expect the same `eventId` again. A replay, or the sweep of stuck charges, announces
+the same charge under a new one.
 
 With Kafka down, charges are still created; their events wait and are sent when it returns. To see it:
 
