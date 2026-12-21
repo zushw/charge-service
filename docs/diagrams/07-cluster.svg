@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="580" viewBox="-20 -20 1300 580" font-family="Helvetica, Arial, sans-serif">
+<rect x="-20" y="-20" width="1300" height="580" fill="#ffffff"/>
+<rect x="0" y="90" width="960" height="450" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="40" y="150" width="210" height="70" rx="8" fill="#d0bfff" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="350" y="140" width="260" height="90" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="720" y="150" width="210" height="70" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="150" y="390" width="240" height="90" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="570" y="390" width="240" height="90" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="250,185 350,185" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="350,185 340,180.5 340,189.5" fill="#1e1e1e"/>
+<polyline points="610,185 720,185" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="720,185 710,180.5 710,189.5" fill="#1e1e1e"/>
+<polyline points="410,230 290,390" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="290,390 299.6,384.7 292.4,379.3" fill="#1e1e1e"/>
+<polyline points="550,230 660,390" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="660,390 658,379.2 650.6,384.3" fill="#1e1e1e"/>
+<rect x="1060" y="270" width="200" height="80" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="1060,330 810,420" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="810,420 821,420.8 817.9,412.4" fill="#1e1e1e"/>
+<polyline points="1060,290 610,215" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="610,215 619.2,221.1 620.6,212.2" fill="#1e1e1e"/>
+<text x="0" y="24" font-size="24" text-anchor="start" fill="#1e1e1e">The local cluster (k3d)</text>
+<text x="0" y="48" font-size="14" text-anchor="start" fill="#5c5f66">deploy/k8s. One machine; the observability containers are not part of it.</text>
+<text x="12" y="116" font-size="16" text-anchor="start" fill="#5c5f66">namespace charge</text>
+<text x="145" y="181" font-size="16" text-anchor="middle" fill="#1e1e1e">Job: k6</text><text x="145" y="201" font-size="16" text-anchor="middle" fill="#1e1e1e">load, only in a run</text>
+<text x="480" y="171" font-size="16" text-anchor="middle" fill="#1e1e1e">Deployment charge-service</text><text x="480" y="191" font-size="16" text-anchor="middle" fill="#1e1e1e">2 to 3 copies</text><text x="480" y="211" font-size="16" text-anchor="middle" fill="#1e1e1e">Service :8080</text>
+<text x="825" y="181" font-size="16" text-anchor="middle" fill="#1e1e1e">Deployment provider</text><text x="825" y="201" font-size="16" text-anchor="middle" fill="#1e1e1e">1 copy, :8081</text>
+<text x="270" y="421" font-size="16" text-anchor="middle" fill="#1e1e1e">StatefulSet postgres</text><text x="270" y="441" font-size="16" text-anchor="middle" fill="#1e1e1e">1 copy, :5432</text><text x="270" y="461" font-size="16" text-anchor="middle" fill="#1e1e1e">no disk kept</text>
+<text x="690" y="421" font-size="16" text-anchor="middle" fill="#1e1e1e">StatefulSet kafka</text><text x="690" y="441" font-size="16" text-anchor="middle" fill="#1e1e1e">1 copy, :9092</text><text x="690" y="461" font-size="16" text-anchor="middle" fill="#1e1e1e">1 GiB volume</text>
+<rect x="280.9" y="162.3" width="38.2" height="17.5" fill="#ffffff"/><text x="300" y="176.3" font-size="14" text-anchor="middle" fill="#1e1e1e">HTTP</text>
+<rect x="645.9" y="162.3" width="38.2" height="17.5" fill="#ffffff"/><text x="665" y="176.3" font-size="14" text-anchor="middle" fill="#1e1e1e">HTTP</text>
+<rect x="334.7" y="301.3" width="30.7" height="17.5" fill="#ffffff"/><text x="350" y="315.3" font-size="14" text-anchor="middle" fill="#1e1e1e">SQL</text>
+<rect x="540.5" y="301.3" width="129" height="17.5" fill="#ffffff"/><text x="605" y="315.3" font-size="14" text-anchor="middle" fill="#1e1e1e">publish, consume</text>
+<text x="1160" y="306" font-size="16" text-anchor="middle" fill="#1e1e1e">KEDA</text><text x="1160" y="326" font-size="16" text-anchor="middle" fill="#1e1e1e">(its own namespace)</text>
+<rect x="883" y="353" width="129" height="35" fill="#ffffff"/><text x="947.5" y="367" font-size="14" text-anchor="middle" fill="#1e1e1e">reads the lag of</text><text x="947.5" y="384.5" font-size="14" text-anchor="middle" fill="#1e1e1e">charge.created</text>
+<rect x="864.3" y="250" width="121.4" height="35" fill="#ffffff"/><text x="925" y="264" font-size="14" text-anchor="middle" fill="#1e1e1e">sets the number</text><text x="925" y="281.5" font-size="14" text-anchor="middle" fill="#1e1e1e">of copies</text>
+</svg>
