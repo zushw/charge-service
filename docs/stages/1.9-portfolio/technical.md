@@ -13,7 +13,7 @@ drawn, tries the routes from a browser and reproduces each failure with written 
 |---|---|---|---|
 | 1 | this plan, and the roadmap and state board brought up to date | done | see the log |
 | 2 | the route contract generated and browsable, off unless asked | done | see the log |
-| 3 | descriptions, examples and errors on each route | pending | |
+| 3 | descriptions, examples and errors on each route | done | see the log |
 | 4 | the contract of the Kafka message (AsyncAPI) | pending | |
 | 5 | diagrams: context and components | pending | |
 | 6 | diagrams: a charge, its failures and its states | pending | |

@@ -71,6 +71,8 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+  # Each route names its own errors; otherwise every route would claim those of the error handler.
+  override-with-generic-response: false
 
 logging:
   structured:

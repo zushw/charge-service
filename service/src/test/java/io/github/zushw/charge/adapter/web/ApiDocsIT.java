@@ -7,9 +7,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import io.github.zushw.charge.Containers;
 import java.net.URI;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -46,6 +48,45 @@ class ApiDocsIT {
 
         assertThat(paths).containsOnlyKeys("/v1/charges", "/v1/charges/{id}", "/v1/operator/parked",
                 "/v1/operator/parked/{chargeId}/replay", "/v1/operator/parked/replay");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "post | /v1/charges                             | clientKey   | 201,400,401,403,409,415,422",
+            "get  | /v1/charges/{id}                        | clientKey   | 200,400,401,403,404",
+            "get  | /v1/operator/parked                     | operatorKey | 200,401,403",
+            "post | /v1/operator/parked/{chargeId}/replay   | operatorKey | 202,400,401,403,404",
+            "post | /v1/operator/parked/replay              | operatorKey | 202,401,403"})
+    void saysWhichKeyARouteTakesAndWhatItAnswers(String method, String path, String key, String statuses)
+            throws Exception {
+        var operation = "$.paths['" + path + "']." + method;
+
+        Map<String, Object> responses = JsonPath.read(document(), operation + ".responses");
+        List<Map<String, Object>> security = JsonPath.read(document(), operation + ".security");
+
+        assertThat(responses).containsOnlyKeys(statuses.split(","));
+        assertThat(security).singleElement().satisfies(scheme -> assertThat(scheme).containsOnlyKeys(key));
+    }
+
+    @Test
+    void saysWhatACreationTakes() throws Exception {
+        var document = document();
+        var create = "$.paths['/v1/charges'].post";
+
+        List<String> parameters = JsonPath.read(document, create + ".parameters[*].name");
+        List<String> headers = JsonPath.read(document, create + ".parameters[?(@.in=='header' && @.required)].name");
+        Map<String, Map<String, Object>> fields = JsonPath.read(document, "$.components.schemas.ChargeRequest.properties");
+        List<String> required = JsonPath.read(document, "$.components.schemas.ChargeRequest.required");
+
+        assertThat(parameters).containsExactly("Idempotency-Key");
+        assertThat(headers).containsExactly("Idempotency-Key");
+        assertThat(fields).containsOnlyKeys("amount", "currency", "description");
+        assertThat(fields.values()).allSatisfy(field -> assertThat(field).containsEntry("type", "string"));
+        assertThat(required).containsExactlyInAnyOrder("amount", "currency");
+    }
+
+    private String document() throws Exception {
+        return mvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString();
     }
 
     @ParameterizedTest
