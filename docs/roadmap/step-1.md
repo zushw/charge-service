@@ -23,7 +23,7 @@ with tests that reproduce each failure.
 | **1.6** | observability | M | ✅ merged | metrics, traces and a dashboard show where each charge is |
 | **1.7** | load | M | ✅ merged | a k6 result before and after one optimisation |
 | **1.8** | kubernetes | M | ✅ merged | the system runs on a local cluster |
-| **1.9** | portfolio | M | 🚧 in progress | a stranger understands the system from diagrams and contracts, and runs the failure scenarios from the README |
+| **1.9** | portfolio | M | ✅ done, not merged | a stranger understands the system from diagrams and contracts, and runs the failure scenarios from the README |
 | **1.10** | aws | M | pending | Terraform deploy, only after the owner approves the estimated cost |
 
 ## Order, and why

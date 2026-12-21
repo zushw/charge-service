@@ -19,7 +19,7 @@ drawn, tries the routes from a browser and reproduces each failure with written 
 | 6 | diagrams: a charge, its failures and its states | done | see the log |
 | 7 | diagrams: tables, cluster and observability | done | see the log |
 | 8 | guides: architecture and technologies | done | see the log |
-| 9 | getting started, the failure walkthroughs and the README | pending | |
+| 9 | getting started, the failure walkthroughs and the README | done | see the log |
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** none yet.
