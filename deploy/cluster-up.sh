@@ -42,6 +42,9 @@ for workload in keda-operator keda-metrics-apiserver keda-admission; do
 done
 
 kubectl apply -k "$root/deploy/k8s"
+# The images keep their tag from one build to the next, so on a second run nothing above would replace
+# the running pods: restart the two built here.
+kubectl -n charge rollout restart deployment/charge-service deployment/provider >/dev/null
 for workload in statefulset/postgres statefulset/kafka deployment/provider deployment/charge-service; do
     kubectl -n charge rollout status "$workload" --timeout=300s
 done
