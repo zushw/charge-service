@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="-20 -20 1120 650" font-family="Helvetica, Arial, sans-serif">
+<rect x="-20" y="-20" width="1120" height="650" fill="#ffffff"/>
+<rect x="0" y="90" width="270" height="250" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="130" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="182" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="234" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="286" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="0" y="360" width="270" height="250" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="400" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="452" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="504" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="20" y="556" width="230" height="44" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="380" y="90" width="330" height="520" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="400" y="130" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="550" y="130" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="400" y="182" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="550" y="182" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="400" y="234" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="400" y="325" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="550" y="325" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="400" y="373" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="550" y="373" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="400" y="421" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="550" y="421" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="400" y="469" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="550" y="469" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<rect x="400" y="530" width="290" height="62" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="820" y="90" width="260" height="200" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="840" y="126" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="840" y="166" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="840" y="206" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="840" y="246" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="820" y="320" width="260" height="130" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="840" y="356" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="840" y="400" width="220" height="34" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="270,215 380,215" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="380,215 370,210.5 370,219.5" fill="#1e1e1e"/>
+<polyline points="270,455 380,455" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="380,455 370,450.5 370,459.5" fill="#1e1e1e"/>
+<polyline points="820,190 710,190" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="710,190 720,194.5 720,185.5" fill="#1e1e1e"/>
+<polyline points="820,385 710,385" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="710,385 720,389.5 720,380.5" fill="#1e1e1e"/>
+<polyline points="545,510 545,530" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="545,530 549.5,520 540.5,520" fill="#1e1e1e"/>
+<text x="0" y="24" font-size="24" text-anchor="start" fill="#1e1e1e">Components: dependencies point inward</text>
+<text x="0" y="48" font-size="14" text-anchor="start" fill="#5c5f66">Packages under io.github.zushw.charge. ArchitectureTest fails the build if the centre depends on Spring or Kafka.</text>
+<text x="12" y="116" font-size="16" text-anchor="start" fill="#5c5f66">adapter.web (drives)</text>
+<text x="135" y="158" font-size="16" text-anchor="middle" fill="#1e1e1e">ChargeController</text>
+<text x="135" y="210" font-size="16" text-anchor="middle" fill="#1e1e1e">OperatorController</text>
+<text x="135" y="262" font-size="16" text-anchor="middle" fill="#1e1e1e">ApiKeyFilter</text>
+<text x="135" y="314" font-size="16" text-anchor="middle" fill="#1e1e1e">ProblemHandler</text>
+<text x="12" y="386" font-size="16" text-anchor="start" fill="#5c5f66">adapter.messaging</text>
+<text x="135" y="428" font-size="16" text-anchor="middle" fill="#1e1e1e">ChargeCreatedListener</text>
+<text x="135" y="480" font-size="16" text-anchor="middle" fill="#1e1e1e">OutboxSchedule</text>
+<text x="135" y="532" font-size="16" text-anchor="middle" fill="#1e1e1e">StuckSchedule</text>
+<text x="135" y="583.3" font-size="14" text-anchor="middle" fill="#1e1e1e">KafkaEventSender (sends)</text>
+<text x="392" y="116" font-size="16" text-anchor="start" fill="#5c5f66">application: use cases and ports</text>
+<text x="470" y="157.3" font-size="14" text-anchor="middle" fill="#1e1e1e">ChargeService</text>
+<text x="620" y="157.3" font-size="14" text-anchor="middle" fill="#1e1e1e">ProcessCharge</text>
+<text x="470" y="209.3" font-size="14" text-anchor="middle" fill="#1e1e1e">OutboxPublisher</text>
+<text x="620" y="209.3" font-size="14" text-anchor="middle" fill="#1e1e1e">RequeueStuck</text>
+<text x="470" y="261.3" font-size="14" text-anchor="middle" fill="#1e1e1e">Replays</text>
+<text x="400" y="314" font-size="14" text-anchor="start" fill="#5c5f66">Ports (interfaces):</text>
+<text x="470" y="350.3" font-size="14" text-anchor="middle" fill="#1e1e1e">Charges</text>
+<text x="620" y="350.3" font-size="14" text-anchor="middle" fill="#1e1e1e">Outbox</text>
+<text x="470" y="398.3" font-size="14" text-anchor="middle" fill="#1e1e1e">Transactions</text>
+<text x="620" y="398.3" font-size="14" text-anchor="middle" fill="#1e1e1e">PaymentProvider</text>
+<text x="470" y="446.3" font-size="14" text-anchor="middle" fill="#1e1e1e">ParkedCharges</text>
+<text x="620" y="446.3" font-size="14" text-anchor="middle" fill="#1e1e1e">ApiClients</text>
+<text x="470" y="494.3" font-size="14" text-anchor="middle" fill="#1e1e1e">EventSender</text>
+<text x="620" y="494.3" font-size="14" text-anchor="middle" fill="#1e1e1e">ProviderHealth</text>
+<text x="545" y="557" font-size="16" text-anchor="middle" fill="#1e1e1e">domain</text><text x="545" y="577" font-size="16" text-anchor="middle" fill="#1e1e1e">Charge, Money, ChargeStatus</text>
+<text x="832" y="116" font-size="16" text-anchor="start" fill="#5c5f66">adapter.persistence</text>
+<text x="950" y="148.3" font-size="14" text-anchor="middle" fill="#1e1e1e">JdbcCharges</text>
+<text x="950" y="188.3" font-size="14" text-anchor="middle" fill="#1e1e1e">JdbcOutbox</text>
+<text x="950" y="228.3" font-size="14" text-anchor="middle" fill="#1e1e1e">JdbcParkedCharges</text>
+<text x="950" y="268.3" font-size="14" text-anchor="middle" fill="#1e1e1e">JdbcApiClients</text>
+<text x="832" y="346" font-size="16" text-anchor="start" fill="#5c5f66">adapter.provider</text>
+<text x="950" y="378.3" font-size="14" text-anchor="middle" fill="#1e1e1e">HttpPaymentProvider</text>
+<text x="950" y="422.3" font-size="14" text-anchor="middle" fill="#1e1e1e">GuardedPaymentProvider</text>
+<rect x="302.1" y="206.3" width="45.8" height="17.5" fill="#ffffff"/><text x="325" y="220.3" font-size="14" text-anchor="middle" fill="#1e1e1e">calls</text>
+<rect x="302.1" y="446.3" width="45.8" height="17.5" fill="#ffffff"/><text x="325" y="460.3" font-size="14" text-anchor="middle" fill="#1e1e1e">calls</text>
+<rect x="723.2" y="181.3" width="83.6" height="17.5" fill="#ffffff"/><text x="765" y="195.3" font-size="14" text-anchor="middle" fill="#1e1e1e">implements</text>
+<rect x="723.2" y="376.3" width="83.6" height="17.5" fill="#ffffff"/><text x="765" y="390.3" font-size="14" text-anchor="middle" fill="#1e1e1e">implements</text>
+</svg>

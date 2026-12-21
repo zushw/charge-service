@@ -15,7 +15,7 @@ drawn, tries the routes from a browser and reproduces each failure with written 
 | 2 | the route contract generated and browsable, off unless asked | done | see the log |
 | 3 | descriptions, examples and errors on each route | done | see the log |
 | 4 | the contract of the Kafka message (AsyncAPI) | done | see the log |
-| 5 | diagrams: context and components | pending | |
+| 5 | diagrams: context and components | done | see the log |
 | 6 | diagrams: a charge, its failures and its states | pending | |
 | 7 | diagrams: tables, cluster and observability | pending | |
 | 8 | guides: architecture and technologies | pending | |
@@ -109,4 +109,5 @@ yes first.
 
 ## Post-execution
 
-Nothing yet.
+- `[decision]` the images are SVG files drawn by `tools/excalidraw-svg.mjs`, so that an edited source
+  can be drawn again without a new dependency and without sending it anywhere.
