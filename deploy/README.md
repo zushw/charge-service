@@ -127,7 +127,7 @@ charges took about 7.5 minutes to drain (6 to 7 a second).
 
 Three traps found on the way:
 
-- **The operator and Kafka come up in any order, and a refused connection is remembered.** KEDA tried
+- **The operator and Kafka come up in any order, and a refused connection seems to be remembered.** KEDA tried
   Kafka while it was restarting and kept the failed state: for 7.5 minutes the first burst saw `1/1`
   copies while the work piled up. Restarting the operator
   (`kubectl -n keda delete pod -l app=keda-operator`) cleared it. `cluster-up.sh` now waits for KEDA
@@ -135,11 +135,37 @@ Three traps found on the way:
 - **The lag is read by the autoscaler under another name.** The object is `keda-hpa-charge-service`, and
   the number it uses can be read with
   `kubectl get --raw "/apis/external.metrics.k8s.io/v1beta1/namespaces/charge/s0-kafka-charge-created?labelSelector=scaledobject.keda.sh%2Fname%3Dcharge-service"`.
-- **Kafka restarted alone, with the service running, stalled the work.** In one run, after Kafka was
-  recreated (its data is not kept), 982 charges stayed `PENDING` for more than 3 minutes and Kafka logged
-  `OutOfOrderSequenceException` for the retry topic. My reading, not proven: the broker started counting
-  producer numbers again from 0 while an old service copy still held its own number 0. Recreating every
-  pod cleared it, and the run above, on a clean start, did not show it. See the plan's findings.
+- **Kafka recreated without its data broke the work.** See the section below.
+
+## A Kafka recreated without its data (investigated and fixed 2026-12-21)
+
+The cluster's Kafka first kept its data in `/tmp`, so recreating its pod wiped topics, offsets and the
+producer identities it had handed out. Three things followed, each reproduced on the cluster:
+
+| What was seen | Cause | Fix |
+|---|---|---|
+| 1,500 charges drained by one copy; the autoscaler never added another | The topics came back with **1** partition, made by the broker on first use; the service declared 3 only until they had once been in place, and KEDA never asks for more copies than partitions | The service keeps checking its topics every 30 s (`TopicsSchedule`); the broker no longer makes topics by itself (`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`) |
+| Sends refused: `OutOfOrderSequenceException`, then `InvalidProducerEpochException` (Kafka's log: producer 0 with epoch 16, 17, 18) | An old copy kept the identity 0 the old broker gave it; the new broker handed 0 out again | A refused send makes the service take a new producer (`ProducerIdentityGuard`), counted as `charge.producer.reset` |
+| 333 of 1,500 charges stayed `PENDING`; the stuck-charge sweep announced them again and they stayed | A consumer started when the topic had 1 partition was given partition 1, did not know it, gave up after 60 s, dropped it on its own side and stayed in the group, so nobody read it. Restarting that copy finished the remaining 317 in 70 s | Consumers refresh what they know of the cluster every 10 s, not 5 minutes (`metadata.max.age.ms`) |
+
+The cluster's Kafka also keeps its data on a disk now (`volumeClaimTemplates`), so recreating the pod
+no longer wipes anything.
+
+The run that shows it, with all four changes:
+
+- Pod recreated, disk kept: 3 partitions before and after; 200 charges before and 200 after, all final;
+  no refused send.
+- Pod **and** disk deleted with one old copy running, then 3 copies and 1,500 charges: the topic was
+  back with 3 partitions 24 s after the delete; one producer was refused and replaced; all 1,500 final in
+  about 2 minutes; no consumer gave up on a partition.
+
+What this does not cover:
+
+- Messages already in a Kafka that loses its data are lost. The charges stay `PENDING` and the sweep
+  announces them again after `charge.stuck.after` (30 minutes), at most 100 every 5 minutes.
+- The first burst of task 4, when the autoscaler stayed at one copy for 7.5 minutes with a
+  `connection refused` in the operator's log, was not reproduced apart from the one-partition cause.
+  If it happens, restarting the operator (`kubectl -n keda delete pod -l app=keda-operator`) cleared it.
 
 ## What an empty cluster costs (measured 2026-12-20)
 

@@ -22,7 +22,7 @@ run inside the cluster. The deploy to AWS comes later and needs the owner's appr
 A one-node k3d cluster (k3s 1.36) inside the Ubuntu of WSL, with Traefik and servicelb switched off.
 KEDA 2.21 keeps 1 to 3 copies from the lag of the group `charge-service` on `charge.created` only,
 100 per copy; 3 is the topic's partitions, and each copy reads with 1 thread. PostgreSQL and Kafka are
-single pods with no disk kept. The images take the jar of the build and run as a non-root user on
+single pods; PostgreSQL keeps no disk and Kafka keeps its data on a volume (changed 2026-12-21, see `deploy/README.md`). The images take the jar of the build and run as a non-root user on
 `eclipse-temurin:21-jre`. The fake provider listens on `PROVIDER_BIND_ADDRESS` (loopback by default).
 The manifests are kustomize files in `deploy/k8s`, applied by `deploy/cluster-up.sh`.
 

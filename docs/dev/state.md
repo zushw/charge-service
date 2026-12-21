@@ -1,4 +1,4 @@
-# State — updated on 2026-12-20
+# State — updated on 2026-12-21
 
 <!-- Checked against origin/<release> and GitHub. Injected into every session by the session-start
      hook, so keep it to one screen: the constraint that matters is the rule below — state is
@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.8 (the system on a local Kubernetes cluster), Tier M, on branch `feat/kubernetes`: implemented and checked, not pushed; waiting for the owner's approval to push. Plan: [`../stages/1.8-kubernetes/technical.md`](../stages/1.8-kubernetes/technical.md).
+Stage 1.8 (the system on a local Kubernetes cluster), Tier M, on branch `feat/kubernetes`: implemented and checked, including the fixes for what a Kafka recreated without its data broke (tasks 8 to 12), not pushed; waiting for the owner's approval to push. Plan: [`../stages/1.8-kubernetes/technical.md`](../stages/1.8-kubernetes/technical.md).
 
 Merged into develop on 2026-12-20 (0efdb2f): Stage 1.7, the load test (zushw/charge-service#7).
 

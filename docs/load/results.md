@@ -172,3 +172,6 @@ Reading it:
 - **Memory.** Used by the cluster at the end of run B: 2 service pods at 340 and 379 MiB, Kafka 278,
   PostgreSQL 103, provider 75 (`kubectl top`). The limit of 768 MiB for a service pod has never been
   reached (highest 409 MiB, in the burst of 3,000).
+
+The numbers of this section were measured before the fixes of 2026-12-21 (Kafka on a disk, consumers
+refreshing every 10 s, a new producer on refusal; `deploy/README.md`) and were not repeated after them.

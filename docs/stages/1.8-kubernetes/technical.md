@@ -21,10 +21,11 @@ once with a copy killed in the middle.
 | 5 | the load run on the cluster, with a copy killed in the middle | done | see the log |
 | 6 | README, results and the rule "several copies, one processing" | done | see the log |
 | 7 | closes the documents | done | see the log (recount: `git log --oneline develop..HEAD`) |
-| 8 | Kafka keeps its data on a disk of the cluster and no longer makes topics by itself | pending | |
-| 9 | the service keeps checking its topics, not only until they were once in place | pending | |
-| 10 | the service takes a new producer identity when Kafka refuses the one it holds, and counts it | pending | |
-| 11 | proof on the cluster (Kafka and its disk wiped), README, results, documents closed again | pending | |
+| 8 | Kafka keeps its data on a disk of the cluster and no longer makes topics by itself | done | see the log |
+| 9 | the service keeps checking its topics, not only until they were once in place | done | see the log |
+| 10 | the service takes a new producer identity when Kafka refuses the one it holds, and counts it | done | see the log |
+| 11 | the consumers refresh what they know of the cluster every 10 seconds | done | see the log |
+| 12 | proof on the cluster (Kafka and its disk wiped), README, results, documents closed again | done | see the log |
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
@@ -124,7 +125,8 @@ Proposed here, locked by the approval of this plan:
 | 8 | Added after approval, 2026-12-21 (investigation of the two unexplained findings): a `volumeClaimTemplates` disk for Kafka's log directory and `KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`. Infrastructure: proven by a run, not a test | `deploy/k8s/kafka.yaml` | `kubectl apply -k deploy/k8s`; delete `kafka-0`; the topics keep 3 partitions and the messages |
 | 9 | `TopicsSchedule` keeps checking forever (every 30 s) instead of stopping after the first success; test first: it is asked again after it said done | `TopicsSchedule.java`, `TopicsScheduleTest.java` | the new case red, then green; `./mvnw -pl service test -Dtest=TopicsScheduleTest` |
 | 10 | A `ProducerListener` that resets the producer factory on `OutOfOrderSequenceException`, `InvalidProducerEpochException` and `UnknownProducerIdException`, and counts it (`charge.producer.reset`); test first | `ProducerIdentityGuard.java`, `MessagingConfiguration.java`, `ProducerIdentityGuardTest.java` | the new cases red, then green |
-| 11 | Rebuilds the images, wipes Kafka together with its disk, repeats the burst with an old copy and new copies, and writes what happened; README, results, business rule note, state board | `deploy/README.md`, `docs/load/results.md`, `docs/dev/state.md`, this plan | no `charge.created` partition left at 1; no refused send left unrecovered; `node tools/docs-check.mjs` green |
+| 11 | Added during execution, 2026-12-21: the consumers' `metadata.max.age.ms` set to 10 s, after the 333 charges were traced to a partition nobody read; test first | `application.yaml`, `ConsumerMetadataTest.java` | the new case red, then green |
+| 12 | Rebuilds the images, wipes Kafka together with its disk, repeats the burst with an old copy and new copies, and writes what happened; README, results, business rule note, state board | `deploy/README.md`, `docs/load/results.md`, `docs/dev/state.md`, this plan | no `charge.created` partition left at 1; no refused send left unrecovered; `node tools/docs-check.mjs` green |
 
 ## Docs to touch
 
@@ -237,3 +239,13 @@ Proposed here, locked by the approval of this plan:
 - `[decision]` (task 6) The new rule is BR-CHG-7 in `10-charges.md`, as the plan said, though
   `30-processing.md` holds the other rules about redelivery; it is about charges as a whole under
   several copies. Its test is the run, as BR-CHG-6's is: by hand, with the numbers in the results file.
+- `[finding]` (tasks 8 to 12, 2026-12-21) The two findings of task 4 were reproduced by recreating Kafka
+  with 1,500 charges to send. The three causes, their fixes and the proof run are in `deploy/README.md`,
+  "A Kafka recreated without its data". The 333 charges first looked lost ("Kafka took them as
+  duplicates"); that guess was wrong: restarting the copy that owned partition 1 finished them.
+- `[finding]` (task 12) The 7.5 minutes at one copy was not reproduced apart from the one-partition
+  cause; the `connection refused` the operator logged that day stays unexplained.
+- `[deviation]` (task 9) The fix was written before the case was seen red; the old body was put back
+  for one run, which failed (1 call, 3 expected), and then the fix was restored.
+- `[finding]` (task 12) One proof run was thrown away: the cluster had stopped with the Ubuntu of WSL,
+  and every request was refused. The run that counts was repeated with the cluster checked first.
