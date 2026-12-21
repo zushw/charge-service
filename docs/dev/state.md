@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.9 (the system can be understood and tried from the repository), Tier M, on branch `feat/portfolio-docs`: implemented, audited on 2026-12-21 (a clean-context review and its fixes), not pushed, no pull request. Plan: [`../stages/1.9-portfolio/technical.md`](../stages/1.9-portfolio/technical.md).
+Merged into develop on 2026-12-21 (zushw/charge-service#9): Stage 1.9, the system can be understood and tried from the repository; audited the same day. Its plan: [`../stages/1.9-portfolio/technical.md`](../stages/1.9-portfolio/technical.md).
 
 Merged into develop on 2026-12-21 (c09389b): Stage 1.8, the system on a local Kubernetes cluster (zushw/charge-service#8). Its audit: [`audit.md`](../stages/1.8-kubernetes/audit.md).
 
