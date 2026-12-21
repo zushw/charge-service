@@ -42,6 +42,13 @@
       "limit": 10,
       "owner": "whoever closes the next Stage of this area"
     },
+    "explained": {
+      "description": "the diagrams and guides that describe the whole system",
+      "code": ["service/src/main", "provider/src/main", "deploy", "compose.yaml", "observability"],
+      "docs": ["docs/guide"],
+      "limit": 10,
+      "owner": "whoever closes the next Stage that changes the system"
+    },
     "observability": {
       "description": "the numbers, traces and dashboard of the service",
       "code": ["observability"],

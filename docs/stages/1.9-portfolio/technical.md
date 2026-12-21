@@ -111,3 +111,7 @@ yes first.
 
 - `[decision]` the images are SVG files drawn by `tools/excalidraw-svg.mjs`, so that an edited source
   can be drawn again without a new dependency and without sending it anywhere.
+- `[finding]` `tools/docs-check.mjs` (checks `doc-vs-code` and `document-declared`): an `else` binds to the
+  inner `if`, so an area that names a single file is ignored, and one that names a folder with anything but
+  markdown crashes with EISDIR. Not fixed here; the areas must name folders holding only markdown.
+- `[deviation]` the diagram index is `docs/guide/diagrams.md`, not a file beside the drawings, for that reason.
