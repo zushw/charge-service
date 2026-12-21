@@ -12,6 +12,7 @@ How each area works today, hand-written from the code.
 
 - [charges](charges/charges.md) — creating and reading a charge, once per idempotency key, and announcing and charging it
 - [observability](observability/observability.md) — the numbers and traces of the service, and the dashboard
+- [deploy](deploy/deploy.md) — the system on the local cluster, and how its copies are counted
 
 ## Conventions
 

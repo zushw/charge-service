@@ -37,6 +37,7 @@ without a Stage.
 | [1.3.0001](1_3_0001-outbox.md) | events leave through an outbox, at least once | 1.3 | shared |
 | [1.5.0001](1_5_0001-retries-and-outage.md) | a failing charge waits on retry topics; a failing provider spends no attempt | 1.5 | shared |
 | [1.6.0001](1_6_0001-observability.md) | metrics are read by Prometheus, traces carry the request through the outbox, and nothing leaves unless asked | 1.6 | shared |
+| [1.8.0001](1_8_0001-kubernetes.md) | the system runs on a k3d cluster, and the queue sets the number of copies | 1.8 | shared |
 
 ## The boundary with pending decisions
 

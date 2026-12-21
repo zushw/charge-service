@@ -1,0 +1,36 @@
+# The Stage 1.7 load (load/charges.js) run from INSIDE the cluster, so the requests reach the
+# `charge-service` Service and are spread over whatever copies exist, and a copy deleted in the middle
+# does not cut the generator's connection (a `kubectl port-forward` would). Not part of deploy/k8s: it is
+# applied by deploy/run-load.sh, which creates the ConfigMap `k6-script` from load/charges.js first.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: k6
+  namespace: charge
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: k6
+          image: grafana/k6:1.1.0
+          imagePullPolicy: IfNotPresent
+          args: ["run", "--quiet", "/load/charges.js"]
+          env:
+            - { name: BASE_URL, value: "http://charge-service:8080" }
+            - { name: RATE, value: "50" }
+            - { name: DURATION, value: "5m" }
+            - { name: RUN, value: "cluster" }
+            - { name: SUMMARY, value: "/tmp/summary.json" }
+          resources:
+            requests: { memory: 128Mi }
+            limits: { memory: 384Mi }
+          volumeMounts:
+            - { name: script, mountPath: /load }
+      volumes:
+        - name: script
+          configMap:
+            name: k6-script

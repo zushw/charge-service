@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: charge
+---
+# Throwaway values for a cluster on the owner's own machine, the same ones that are already public in
+# compose.yaml and in the `local` profile. No real credential belongs here: this file is versioned.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: charge-db
+type: Opaque
+stringData:
+  database: charges
+  username: charges
+  password: charges

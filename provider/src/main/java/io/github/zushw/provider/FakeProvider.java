@@ -42,9 +42,18 @@ public final class FakeProvider implements AutoCloseable {
         return start(port, Map.of());
     }
 
-    /** {@code shares} says which part of the requests to charge fails in each way, from 0 to 1. */
+    /**
+     * {@code shares} says which part of the requests to charge fails in each way, from 0 to 1.
+     * Listens on this machine only: the provider has no authentication, so reaching it from outside
+     * is something to ask for, with the overload below, and not the default.
+     */
     public static FakeProvider start(int port, Map<Fault, Double> shares) throws IOException {
-        var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
+        return start(InetAddress.getLoopbackAddress(), port, shares);
+    }
+
+    /** As above, listening on {@code address}: {@code 0.0.0.0} for every interface, as another pod needs. */
+    public static FakeProvider start(InetAddress address, int port, Map<Fault, Double> shares) throws IOException {
+        var server = HttpServer.create(new InetSocketAddress(address, port), 0);
         var provider = new FakeProvider(server, Map.copyOf(shares));
         server.createContext("/payments", provider::handle);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
@@ -54,6 +63,11 @@ public final class FakeProvider implements AutoCloseable {
 
     public int port() {
         return server.getAddress().getPort();
+    }
+
+    /** The address it listens on. */
+    public InetAddress address() {
+        return server.getAddress().getAddress();
     }
 
     /** The next request to charge fails this way. */

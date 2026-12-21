@@ -72,7 +72,9 @@ charge, and only then asks it to charge. A final status never changes.
 
 The fake provider fails on purpose. The shares, from 0 to 1, come from `PROVIDER_ERROR_SHARE`,
 `PROVIDER_LOST_ANSWER_SHARE`, `PROVIDER_SLOW_SHARE` and `PROVIDER_DECLINE_SHARE`; it keeps its
-payments in memory, so restarting it forgets them.
+payments in memory, so restarting it forgets them. It answers only calls from its own machine, since
+it has no authentication; `PROVIDER_BIND_ADDRESS` (for example `0.0.0.0`) is how a container lets
+another container call it.
 
 ## When something fails
 
@@ -86,8 +88,8 @@ Only silence, errors of its own and "too many requests" count against it: a refu
 (the 4xx family) is an answer, and the charge is what failed. A message held up like this for more
 than an hour (`charge.processing.give-up-after`) is given up on and its charge is parked, to be
 replayed once the provider is back. If the database cannot record a parked charge, that is retried
-every second; and the topics are checked every 10 s after the start until Kafka has them with 3
-partitions.
+every second; and the topics are checked every 30 s, for as long as the service runs, and made with 3
+partitions if they are not.
 
 **A charge nothing is moving.** Without a final status and untouched for 30 minutes, not parked and
 not waiting to be sent, it is announced again. The search runs every 5 minutes.
@@ -129,6 +131,27 @@ Prometheus reaches the service as `host.docker.internal:8080`. Where that name d
 host (a Docker engine inside WSL), start with `HOST_GATEWAY=<the host's address>`.
 
 Without the `local` profile only one trace in ten is kept (`management.tracing.sampling.probability`).
+
+## Run it on a local cluster
+
+The whole system also runs on a one-machine Kubernetes cluster (k3d), with PostgreSQL and Kafka as pods
+and the number of service copies set by the work waiting in Kafka (2 to 3, KEDA; never fewer than 2, so that losing one leaves the API answering). It runs inside the
+Ubuntu of WSL, where the Docker engine is; what is installed, from where, how much memory it takes and
+the traps found are in [`deploy/README.md`](deploy/README.md).
+
+```bash
+./mvnw -DskipTests package        # the two jars
+sh deploy/build-images.sh         # the images charge-service:dev and fake-provider:dev
+sh deploy/cluster-up.sh           # cluster, KEDA, the system; waits until every pod is ready
+sh deploy/run-load.sh             # 50 a second for 5 minutes, one copy killed at the 150th second
+k3d cluster stop charge           # when done: frees the memory, keeps the state
+```
+
+The scripts need the two images of `compose.yaml` in the engine (`docker pull postgres:17-alpine` and
+`docker pull apache/kafka-native:4.1.0`) and k3d and kubectl installed, as `deploy/README.md` shows.
+PostgreSQL's data is gone when its pod is recreated (Kafka's is kept on a volume of the cluster); this is a place to try the system,
+not to keep anything. The result of the load run, with a copy killed in the middle, is in
+[`docs/load/results.md`](docs/load/results.md).
 
 ## Load test
 
