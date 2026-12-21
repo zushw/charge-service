@@ -31,6 +31,12 @@ spring:
       auto-offset-reset: earliest
       # Each message waits for the provider, so few are taken at a time.
       max-poll-records: 10
+      properties:
+        # How often a consumer refreshes what it knows of the cluster; the default is 5 minutes. A
+        # consumer given a partition that appeared after it started cannot find where to read from,
+        # gives up after 60 seconds and drops it while Kafka still counts it as the owner. Ten seconds
+        # puts the refresh well inside those 60 (ConsumerMetadataTest).
+        metadata.max.age.ms: 10000
     admin:
       operation-timeout: 3s
       properties:
