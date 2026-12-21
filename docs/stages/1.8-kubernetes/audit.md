@@ -60,7 +60,8 @@ plan, no reasoning), then the fixes.
 
 ## Open
 
-- The only copy, when killed, takes the API down until it is back (runs D and E). Owner's decision.
+- ~~The only copy, when killed, takes the API down until it is back.~~ Closed the same day: the owner
+  set the minimum to 2 copies; the run with the crash failed 0.03% of the requests.
 - Detection of an unread partition.
 - Spring's default producer log carries the message value.
 - `Supplier<Instant>` in the guard.

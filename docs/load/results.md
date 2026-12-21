@@ -199,3 +199,10 @@ row on one cluster:
   only one copy when it was killed, and nothing answered until it came back. No charge was lost or
   doubled. With a minimum of 1 copy (`deploy/k8s/scaling.yaml`) this is what losing it costs.
 - No producer was refused and no consumer gave up on a partition in runs D and E.
+
+### With a minimum of 2 copies (2026-12-21)
+
+The same load and crash, on processes restarted 90 s before: 2 copies with the queue empty, 3 when one
+was killed, 2 again afterwards. 15,000 requests (48.4/s), 0.03% failed, none dropped by the generator,
+p95 37 ms and p99 101 ms: every goal of the script met. Every count of problems in `load/check.sql` is
+0; no charge parked, no producer refused. The two copies used 371 and 394 MiB when idle afterwards.

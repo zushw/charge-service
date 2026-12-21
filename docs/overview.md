@@ -35,7 +35,7 @@ Programs holding an API key of their own.
 
 ## 4. What it is not, yet
 
-The provider is fake. Metrics, traces and one dashboard show where each charge is (profile `observability`). The system also runs on a local k3d cluster, with 1 to 3 copies of the service set by the work waiting in Kafka (`deploy/README.md`).
+The provider is fake. Metrics, traces and one dashboard show where each charge is (profile `observability`). The system also runs on a local k3d cluster, with 2 to 3 copies of the service set by the work waiting in Kafka (`deploy/README.md`).
 
 ## 5. Questions to the owner
 

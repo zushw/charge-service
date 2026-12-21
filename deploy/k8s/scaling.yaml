@@ -1,6 +1,9 @@
-# The number of service copies follows the work waiting in Kafka, between 1 and 3 (KEDA 2.21,
+# The number of service copies follows the work waiting in Kafka, between 2 and 3 (KEDA 2.21,
 # https://keda.sh/docs/2.21/scalers/apache-kafka/).
 #
+# - The floor of 2 is for the API, not for the queue: a warmed-up copy carries the test load alone, so
+#   with a floor of 1 the copy that dies is the only one, and nothing answers until it is back (3% of the
+#   requests of a 5-minute run failed, docs/load/results.md, runs D and E).
 # - Only `charge.created` is measured. The retry topics hold messages that wait on purpose, from 5
 #   seconds to 25 minutes; counting them would add copies for work that is not due yet.
 # - The ceiling of 3 is the topic's partitions: the scaler itself never goes above the partition count
@@ -17,9 +20,9 @@ metadata:
 spec:
   scaleTargetRef:
     name: charge-service
-  minReplicaCount: 1
+  minReplicaCount: 2
   maxReplicaCount: 3
-  # No pollingInterval: KEDA itself says it is "not relevant for scaling" while minReplicaCount is 1,
+  # No pollingInterval: KEDA itself says it is "not relevant for scaling" while minReplicaCount is above 0,
   # because the Kubernetes autoscaler (HPA) asks for the metric, at its own pace (15 s by default).
   advanced:
     horizontalPodAutoscalerConfig:

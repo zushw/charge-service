@@ -130,7 +130,8 @@ be changed): delete it first, `kubectl -n charge delete statefulset kafka`.
 ## Several copies of the service, set by the queue
 
 KEDA (installed by `cluster-up.sh`, version 2.21.2) reads the lag of the group `charge-service` on the
-topic `charge.created` and sets the number of service copies between 1 and 3
+topic `charge.created` and sets the number of service copies between 2 and 3
+(1 until 2026-12-21, which is what the measurement below was taken with)
 (`deploy/k8s/scaling.yaml`). The 3 is the topic's 3 partitions: a fourth copy would have nothing to read.
 Each copy runs 1 processing thread, so each partition has one reader.
 
@@ -195,9 +196,9 @@ What this does not cover:
   `connection refused` in the operator's log, was not reproduced apart from the one-partition cause.
   If it happens, restarting the operator (`kubectl -n keda delete pod -l app=keda-operator`) cleared it.
 
-**With the queue empty there is one copy, and losing it stops the API until it is back.** A warmed-up
-copy keeps up with 50 requests a second alone, so the autoscaler has no reason to add others
-(`docs/load/results.md`, runs D and E: 3% of the requests failed). Charges are not lost.
+**Never fewer than 2 copies (decided 2026-12-21).** With a floor of 1, a warmed-up copy carried 50
+requests a second alone, so the one that was killed was the only one and 3% of the requests failed
+(`docs/load/results.md`, runs D and E). The second copy costs about 400 MB.
 
 ## What an empty cluster costs (measured 2026-12-20)
 

@@ -135,7 +135,7 @@ Without the `local` profile only one trace in ten is kept (`management.tracing.s
 ## Run it on a local cluster
 
 The whole system also runs on a one-machine Kubernetes cluster (k3d), with PostgreSQL and Kafka as pods
-and the number of service copies set by the work waiting in Kafka (1 to 3, KEDA). It runs inside the
+and the number of service copies set by the work waiting in Kafka (2 to 3, KEDA; never fewer than 2, so that losing one leaves the API answering). It runs inside the
 Ubuntu of WSL, where the Docker engine is; what is installed, from where, how much memory it takes and
 the traps found are in [`deploy/README.md`](deploy/README.md).
 

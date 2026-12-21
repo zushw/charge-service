@@ -263,3 +263,6 @@ Proposed here, locked by the approval of this plan:
   `load/check.sql` at 0 in all. Two goals of the load script were missed: p99 in the run on just
   restarted processes, and failed requests in the two warmed-up runs, where the only copy was the one
   killed. Whether to keep a minimum of 1 copy is the owner's decision; numbers in `docs/load/results.md`.
+- `[decision]` (audit, 2026-12-21, the owner's) The minimum is 2 copies, so the acceptance criterion
+  "with the queue empty there is 1 copy" now reads 2 copies. Run with the crash: 0.03% of the requests
+  failed, p99 101 ms, every count at 0 (`docs/load/results.md`).

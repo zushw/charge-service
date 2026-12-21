@@ -1,4 +1,4 @@
-# The charge service. One copy to start with; deploy/k8s/scaling.yaml sets 1 to 3 from the Kafka queue.
+# The charge service. deploy/k8s/scaling.yaml sets 2 to 3 copies from the Kafka queue.
 #
 # The `local` profile is on because it creates the one client whose key is `local-dev-key`, which the
 # load script uses; the key is public in this repository and the cluster is for one machine.
