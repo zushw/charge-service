@@ -21,6 +21,10 @@ once with a copy killed in the middle.
 | 5 | the load run on the cluster, with a copy killed in the middle | done | see the log |
 | 6 | README, results and the rule "several copies, one processing" | done | see the log |
 | 7 | closes the documents | done | see the log (recount: `git log --oneline develop..HEAD`) |
+| 8 | Kafka keeps its data on a disk of the cluster and no longer makes topics by itself | pending | |
+| 9 | the service keeps checking its topics, not only until they were once in place | pending | |
+| 10 | the service takes a new producer identity when Kafka refuses the one it holds, and counts it | pending | |
+| 11 | proof on the cluster (Kafka and its disk wiped), README, results, documents closed again | pending | |
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** see Post-execution.
@@ -117,6 +121,10 @@ Proposed here, locked by the approval of this plan:
 | 5 | The Stage 1.7 load (50 a second, 5 minutes) against the cluster, with one service pod deleted by hand in the middle | `docs/load/results.md` (a new section) | k6 numbers; `load/check.sql` all 0; the replica count over time |
 | 6 | The README section "Run it on a local cluster", the rule that several copies still process a charge once, the decision record for k3d and KEDA | `README.md`, `docs/business-rules/10-charges.md`, `docs/adr/1_8_0001-kubernetes.md`, `docs/adr/INDEX.md` | `node tools/docs-check.mjs` |
 | 7 | Closes the documents: overview, roadmap (1.6 and 1.7 merged, 1.8 done), state board, vault note, the code-to-document map for `deploy/` | `docs/overview.md`, `docs/roadmap/step-1.md`, `docs/dev/state.md`, `vault/`, `tools/docs-check.map.json` | `node tools/docs-check.mjs` green on a clean tree |
+| 8 | Added after approval, 2026-12-21 (investigation of the two unexplained findings): a `volumeClaimTemplates` disk for Kafka's log directory and `KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`. Infrastructure: proven by a run, not a test | `deploy/k8s/kafka.yaml` | `kubectl apply -k deploy/k8s`; delete `kafka-0`; the topics keep 3 partitions and the messages |
+| 9 | `TopicsSchedule` keeps checking forever (every 30 s) instead of stopping after the first success; test first: it is asked again after it said done | `TopicsSchedule.java`, `TopicsScheduleTest.java` | the new case red, then green; `./mvnw -pl service test -Dtest=TopicsScheduleTest` |
+| 10 | A `ProducerListener` that resets the producer factory on `OutOfOrderSequenceException`, `InvalidProducerEpochException` and `UnknownProducerIdException`, and counts it (`charge.producer.reset`); test first | `ProducerIdentityGuard.java`, `MessagingConfiguration.java`, `ProducerIdentityGuardTest.java` | the new cases red, then green |
+| 11 | Rebuilds the images, wipes Kafka together with its disk, repeats the burst with an old copy and new copies, and writes what happened; README, results, business rule note, state board | `deploy/README.md`, `docs/load/results.md`, `docs/dev/state.md`, this plan | no `charge.created` partition left at 1; no refused send left unrecovered; `node tools/docs-check.mjs` green |
 
 ## Docs to touch
 
