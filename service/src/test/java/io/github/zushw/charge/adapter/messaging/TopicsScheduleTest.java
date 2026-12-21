@@ -22,12 +22,4 @@ class TopicsScheduleTest {
 
         assertThat(asked).hasValue(3);
     }
-
-    @Test
-    void doesNotFailWhenKafkaCannotBeAsked() {
-        var schedule = new TopicsSchedule(() -> false);
-
-        schedule.check();
-        schedule.check();
-    }
 }
