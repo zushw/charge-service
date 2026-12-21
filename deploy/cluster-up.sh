@@ -6,9 +6,12 @@
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 cluster=charge
+# Every command below names this cluster: without it kubectl acts on whatever context happens to be
+# selected on the machine, which need not be this one.
+kubectl() { command kubectl --context "k3d-$cluster" "$@"; }
 
 if k3d cluster list "$cluster" >/dev/null 2>&1; then
-    k3d cluster start "$cluster" >/dev/null 2>&1 || true
+    k3d cluster start "$cluster" >/dev/null   # a no-op on a running cluster; a failure stops the script
 else
     k3d cluster create "$cluster" --servers 1 --agents 0 --no-lb \
         --image rancher/k3s:v1.36.8-k3s1 \

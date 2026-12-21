@@ -8,6 +8,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 KILL_AT=${KILL_AT:-150}
 KILL=${KILL:-crash}
 node=k3d-charge-server-0
+# This cluster and no other, whatever context is selected.
+kubectl() { command kubectl --context k3d-charge "$@"; }
 
 # k6's image goes in the same way as the others in cluster-up.sh (one platform, then ctr), unless it is there.
 if ! docker exec "$node" ctr -n k8s.io images ls -q | grep -q 'grafana/k6:1.1.0'; then
@@ -37,5 +39,11 @@ else
     kubectl -n charge delete pod "$victim" --grace-period=0 --force --wait=false 2>&1 | tail -1
 fi
 
-kubectl -n charge wait --for=condition=complete job/k6 --timeout=900s || true
+# The Job ends as complete or, when a k6 threshold is missed, as failed: wait for either.
+waited=0
+until [ -n "$(kubectl -n charge get job k6 -o jsonpath='{.status.succeeded}{.status.failed}')" ]; do
+    [ "$waited" -lt 900 ] || { echo "the k6 job did not end in 900 s" >&2; exit 1; }
+    sleep 10; waited=$((waited + 10))
+done
 kubectl -n charge logs job/k6
+[ "$(kubectl -n charge get job k6 -o jsonpath='{.status.succeeded}')" = 1 ] || { echo "a k6 threshold was missed" >&2; exit 1; }
