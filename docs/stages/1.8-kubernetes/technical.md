@@ -259,3 +259,7 @@ Proposed here, locked by the approval of this plan:
   refresh (**inference** from the setting, not run); the service and provider manifests do not set
   `runAsNonRoot`; the base image is a moving tag; the KEDA manifest is downloaded on each run without a
   checksum; the topic check makes a new Kafka admin client every 30 s.
+- `[finding]` (audit) Criterion 6 was run again on the fixed code, three times: every count of
+  `load/check.sql` at 0 in all. Two goals of the load script were missed: p99 in the run on just
+  restarted processes, and failed requests in the two warmed-up runs, where the only copy was the one
+  killed. Whether to keep a minimum of 1 copy is the owner's decision; numbers in `docs/load/results.md`.

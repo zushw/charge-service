@@ -174,4 +174,28 @@ Reading it:
   reached (highest 409 MiB, in the burst of 3,000).
 
 The numbers of this section were measured before the fixes of 2026-12-21 (Kafka on a disk, consumers
-refreshing every 10 s, a new producer on refusal; `deploy/README.md`) and were not repeated after them.
+refreshing every 10 s, a new producer on refusal; `deploy/README.md`). The runs below are on the code
+with them.
+
+## On the local cluster after the fixes (2026-12-21)
+
+The same load and the same crash (SIGKILL to one service copy at the 150th second), three times in a
+row on one cluster:
+
+| | Run C: just restarted | Run D: warmed up | Run E: warmed up, sampled every 10 s |
+|---|---|---|---|
+| Copies when one was killed | 3 | 1 | 1 |
+| Requests | 14,945 | 13,900 | 13,900 |
+| Requests failed | 0.01% | 3.01% | 3.11% |
+| Duration p95 / p99 (ms) | 253 / 1,210 | 24 / 48 | 7 / 14 |
+| Dropped by the generator | 55 | 1,101 | 1,101 |
+| Every count of problems in `load/check.sql` | 0 | 0 | 0 |
+
+- **Run C missed the p99 goal of 500 ms.** `cluster-up.sh` had restarted the service and the provider
+  22 seconds before. The later runs, on the same processes, came back to 48 and 14 ms. That the cause
+  is the two Java programs warming up is an **inference** from those three runs.
+- **Runs D and E failed 3% of the requests**, above the 1% goal. A warmed-up copy kept up with the load
+  alone (in run E no charge waited, and the lag KEDA read stayed at 0, until the crash), so there was
+  only one copy when it was killed, and nothing answered until it came back. No charge was lost or
+  doubled. With a minimum of 1 copy (`deploy/k8s/scaling.yaml`) this is what losing it costs.
+- No producer was refused and no consumer gave up on a partition in runs D and E.

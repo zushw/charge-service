@@ -195,6 +195,10 @@ What this does not cover:
   `connection refused` in the operator's log, was not reproduced apart from the one-partition cause.
   If it happens, restarting the operator (`kubectl -n keda delete pod -l app=keda-operator`) cleared it.
 
+**With the queue empty there is one copy, and losing it stops the API until it is back.** A warmed-up
+copy keeps up with 50 requests a second alone, so the autoscaler has no reason to add others
+(`docs/load/results.md`, runs D and E: 3% of the requests failed). Charges are not lost.
+
 ## What an empty cluster costs (measured 2026-12-20)
 
 `free -m` in the Ubuntu, the column "used", and the Docker engine's total of 3917 MB:
