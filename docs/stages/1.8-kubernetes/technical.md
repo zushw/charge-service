@@ -249,3 +249,13 @@ Proposed here, locked by the approval of this plan:
   for one run, which failed (1 call, 3 expected), and then the fix was restored.
 - `[finding]` (task 12) One proof run was thrown away: the cluster had stopped with the Ubuntu of WSL,
   and every request was refused. The run that counts was repeated with the cluster checked first.
+- `[deviation]` (audit, 2026-12-21) The clean-context review showed that task 10's listener reset the
+  producer on every refused record and on errors Spring Kafka already handles; it now resets only on an
+  old epoch, at most once in 10 s, and the counter is `charge.producer.refused`, not
+  `charge.producer.reset`. The scripts now name the cluster's context.
+- `[finding]` (audit) Nothing notices a partition that has an owner and is not read; a metric or alert
+  for it would close that. Left for a later Stage.
+- `[finding]` (audit) Also left: the sender learns of new partitions only after its 5-minute default
+  refresh (**inference** from the setting, not run); the service and provider manifests do not set
+  `runAsNonRoot`; the base image is a moving tag; the KEDA manifest is downloaded on each run without a
+  checksum; the topic check makes a new Kafka admin client every 30 s.

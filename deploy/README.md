@@ -26,6 +26,21 @@ the cluster's server (<https://kubernetes.io/releases/version-skew-policy/>), an
 because that is inside the range the KEDA 2.21 documentation says it was tested with, 1.34 to 1.36
 (<https://keda.sh/docs/2.21/deploy/>).
 
+To install the two programs (as root in the Ubuntu; each is checked against its publisher's SHA-256
+before being installed):
+
+```bash
+cd /tmp
+curl -fsSL -o k3d-linux-amd64 https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64
+curl -fsSL https://github.com/k3d-io/k3d/releases/download/v5.9.0/checksums.txt | grep 'k3d-linux-amd64$' | sed 's#[^ ]*/##' | sha256sum -c -
+curl -fsSL -o kubectl https://dl.k8s.io/release/v1.36.8/bin/linux/amd64/kubectl
+echo "$(curl -fsSL https://dl.k8s.io/release/v1.36.8/bin/linux/amd64/kubectl.sha256)  kubectl" | sha256sum -c -
+install -m 0755 k3d-linux-amd64 /usr/local/bin/k3d && install -m 0755 kubectl /usr/local/bin/kubectl
+```
+
+The scripts name the cluster's context themselves. For the `kubectl` commands written by hand in this
+file, select it once: `kubectl config use-context k3d-charge`.
+
 ## The images
 
 `deploy/docker/` has one Dockerfile for the service and one for the fake provider. Both start from
@@ -75,7 +90,7 @@ sh deploy/cluster-up.sh      # creates or starts the cluster, loads the four ima
 ```
 
 `deploy/k8s/` holds PostgreSQL and Kafka (one pod each), the fake provider and the service, in the
-namespace `charge`, applied with `kubectl apply -k`. The data is in the pods and goes with them, like
+namespace `charge`, applied with `kubectl apply -k`. PostgreSQL's data is in its pod and goes with it (Kafka's is on a volume of the cluster), like
 `docker compose down -v`. The service runs with `PROCESSING_THREADS=1`, so three copies read the
 three partitions. To reach it from the Ubuntu: `kubectl -n charge port-forward svc/charge-service 18080:8080`.
 
@@ -103,6 +118,15 @@ Four things this took to get right, because each looks like another problem:
 - **A stuck StatefulSet pod is not replaced by a new template.** After fixing the Kafka settings, the
   crashing `kafka-0` kept the old ones until it was deleted by hand.
 
+To check the data after a run, the four counts of `load/check.sql` must all be 0:
+
+```bash
+kubectl -n charge exec -i postgres-0 -- psql -U charges -d charges < load/check.sql
+```
+
+A cluster created before Kafka got its volume refuses the new manifest (a StatefulSet's volumes cannot
+be changed): delete it first, `kubectl -n charge delete statefulset kafka`.
+
 ## Several copies of the service, set by the queue
 
 KEDA (installed by `cluster-up.sh`, version 2.21.2) reads the lag of the group `charge-service` on the
@@ -121,8 +145,9 @@ Measured 2026-12-20, 1,500 charges sent in 17 seconds (16 at a time) to a cluste
 | 118 s | 3 | 0 | 2 |
 | 147 s | 1 | 0 | 1 |
 
-All 1,500 ended `SUCCEEDED` (1,424) or `FAILED` (76); none stayed unfinished. The copies went down about 30 s
-after the lag reached 0 (60-second wait set in `scaling.yaml`, plus the autoscaler's 15-second step). With one copy only, 2,890
+All 1,500 ended `SUCCEEDED` (1,424) or `FAILED` (76); none stayed unfinished. The copies were back to 1 at the
+first reading about 30 s after the lag reached 0 (`scaling.yaml` sets a 60-second window over which the
+autoscaler looks back before it takes copies away). With one copy only, 2,890
 charges took about 7.5 minutes to drain (6 to 7 a second).
 
 Three traps found on the way:
@@ -145,7 +170,7 @@ producer identities it had handed out. Three things followed, each reproduced on
 | What was seen | Cause | Fix |
 |---|---|---|
 | 1,500 charges drained by one copy; the autoscaler never added another | The topics came back with **1** partition, made by the broker on first use; the service declared 3 only until they had once been in place, and KEDA never asks for more copies than partitions | The service keeps checking its topics every 30 s (`TopicsSchedule`); the broker no longer makes topics by itself (`KAFKA_AUTO_CREATE_TOPICS_ENABLE=false`) |
-| Sends refused: `OutOfOrderSequenceException`, then `InvalidProducerEpochException` (Kafka's log: producer 0 with epoch 16, 17, 18) | An old copy kept the identity 0 the old broker gave it; the new broker handed 0 out again | A refused send makes the service take a new producer (`ProducerIdentityGuard`), counted as `charge.producer.reset` |
+| Sends refused: `OutOfOrderSequenceException`, then `InvalidProducerEpochException` (Kafka's log: producer 0 with epoch 16, 17, 18) | An old copy kept the identity 0 the old broker gave it; the new broker handed 0 out again | On an old epoch the service takes a new producer (`ProducerIdentityGuard`, at most one every 10 s); on a refused sequence Spring Kafka already does. Each refused record counts in `charge.producer.refused` |
 | 333 of 1,500 charges stayed `PENDING`; the stuck-charge sweep announced them again and they stayed | A consumer started when the topic had 1 partition was given partition 1, did not know it, gave up after 60 s, dropped it on its own side and stayed in the group, so nobody read it. Restarting that copy finished the remaining 317 in 70 s | Consumers refresh what they know of the cluster every 10 s, not 5 minutes (`metadata.max.age.ms`) |
 
 The cluster's Kafka also keeps its data on a disk now (`volumeClaimTemplates`), so recreating the pod
@@ -160,6 +185,9 @@ The run that shows it, with all four changes:
   about 2 minutes; no consumer gave up on a partition.
 
 What this does not cover:
+
+- Nothing notices a partition that has an owner and is not read. The setting above removes the cause
+  seen here; a metric or an alert for it does not exist yet.
 
 - Messages already in a Kafka that loses its data are lost. The charges stay `PENDING` and the sweep
   announces them again after `charge.stuck.after` (30 minutes), at most 100 every 5 minutes.
@@ -185,7 +213,5 @@ remain available for PostgreSQL, Kafka, the provider and up to three service pod
 ## Remove it
 
 ```bash
-k3d cluster delete charge
-rm /usr/local/bin/k3d /usr/local/bin/kubectl
-docker rmi rancher/k3s:v1.36.8-k3s1 ghcr.io/k3d-io/k3d-tools:5.9.0
+k3d cluster delete charge && sudo rm /usr/local/bin/k3d /usr/local/bin/kubectl && docker rmi rancher/k3s:v1.36.8-k3s1 ghcr.io/k3d-io/k3d-tools:5.9.0 charge-service:dev fake-provider:dev grafana/k6:1.1.0
 ```

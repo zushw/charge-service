@@ -22,7 +22,9 @@ A crash before the commit stores nothing and frees the lock; a crash after it is
 Twice a second `OutboxPublisher` claims up to 100 pending rows (`FOR UPDATE SKIP LOCKED`), sends
 each to `charge.created` keyed by charge id and marks it. A failure records the cause, counts the
 attempt and ends the round; untried rows go first on the next one. `KafkaEventSender` declares the
-topic (3 partitions) before its first send, also when Kafka was away at start.
+topic (3 partitions) before its first send, also when Kafka was away at start. `TopicsSchedule` checks every topic
+again every 30 seconds, and `ProducerIdentityGuard` takes a new producer when Kafka refuses the epoch
+of the one in use.
 
 ## Processing
 

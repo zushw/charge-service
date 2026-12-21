@@ -52,7 +52,7 @@ spec:
             - { name: CHARGE_PROVIDER_URL, value: "http://provider:8081" }
             - { name: PROCESSING_THREADS, value: "1" }
             # A first guess, set from the idle figure of 318.5 MiB with a 384 MB heap
-            # (deploy/README.md); the load run of task 5 decides whether it holds.
+            # (deploy/README.md); under load the highest use seen was 409 MiB (docs/load/results.md).
             - { name: JAVA_TOOL_OPTIONS, value: "-Xmx384m" }
           startupProbe:
             httpGet: { path: /actuator/health/liveness, port: 8080 }

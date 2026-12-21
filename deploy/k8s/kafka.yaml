@@ -6,7 +6,7 @@
 # (/etc/kafka/docker/server.properties) only while no KAFKA_* variable is set; with one set, every
 # property comes from variables, and the first try with only the advertised address died with
 # `Missing required configuration "process.roles"`. So the whole of that file is written here, with
-# the one change: the advertised address.
+# the changes marked below: the advertised address, the log directory and no automatic topics.
 apiVersion: v1
 kind: Service
 metadata:

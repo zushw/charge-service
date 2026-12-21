@@ -34,9 +34,9 @@ The manifests are kustomize files in `deploy/k8s`, applied by `deploy/cluster-up
 - every pod's settings come from the environment, which beats the `local` profile files
 
 **What this costs:**
-- the cluster adds about 620 MB to an idle machine and 1.8 GB with the system up, of the 3.9 GB
-- the data is gone when a pod is recreated, and Kafka recreated alone while the service runs has
-  stalled the work once (`deploy/README.md`)
+- an empty cluster adds about 620 MB to an idle machine, and with the system up the Ubuntu used 1.8 GB in all, of 3.9 GB
+- PostgreSQL's data is gone when its pod is recreated; Kafka recreated without its data broke the work
+  until the fixes of 2026-12-21 (`deploy/README.md`)
 - the images are loaded by `docker save` and `ctr import`, because `k3d image import` fails here
 
 ## Alternatives refused

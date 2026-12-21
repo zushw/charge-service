@@ -88,8 +88,8 @@ Only silence, errors of its own and "too many requests" count against it: a refu
 (the 4xx family) is an answer, and the charge is what failed. A message held up like this for more
 than an hour (`charge.processing.give-up-after`) is given up on and its charge is parked, to be
 replayed once the provider is back. If the database cannot record a parked charge, that is retried
-every second; and the topics are checked every 10 s after the start until Kafka has them with 3
-partitions.
+every second; and the topics are checked every 30 s, for as long as the service runs, and made with 3
+partitions if they are not.
 
 **A charge nothing is moving.** Without a final status and untouched for 30 minutes, not parked and
 not waiting to be sent, it is announced again. The search runs every 5 minutes.
@@ -147,7 +147,9 @@ sh deploy/run-load.sh             # 50 a second for 5 minutes, one copy killed a
 k3d cluster stop charge           # when done: frees the memory, keeps the state
 ```
 
-The data lives in the pods and is gone when they are recreated; this is a place to try the system,
+The scripts need the two images of `compose.yaml` in the engine (`docker pull postgres:17-alpine` and
+`docker pull apache/kafka-native:4.1.0`) and k3d and kubectl installed, as `deploy/README.md` shows.
+PostgreSQL's data is gone when its pod is recreated (Kafka's is kept on a volume of the cluster); this is a place to try the system,
 not to keep anything. The result of the load run, with a copy killed in the middle, is in
 [`docs/load/results.md`](docs/load/results.md).
 

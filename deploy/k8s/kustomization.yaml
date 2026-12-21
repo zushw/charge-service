@@ -1,7 +1,7 @@
 # The whole system on the local cluster: `kubectl apply -k deploy/k8s`.
 # The images charge-service:dev and fake-provider:dev come from deploy/build-images.sh and are
-# loaded into the cluster with `k3d image import` (see deploy/README.md); the PostgreSQL and Kafka
-# images are imported the same way, so nothing is pulled from the internet at apply time.
+# loaded into the cluster by deploy/cluster-up.sh (`docker save` and `ctr import`); the PostgreSQL and
+# Kafka images are imported the same way, so nothing is pulled from the internet at apply time.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: charge
