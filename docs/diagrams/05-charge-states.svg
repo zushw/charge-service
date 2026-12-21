@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="420" viewBox="-20 -20 950 420" font-family="Helvetica, Arial, sans-serif">
+<rect x="-20" y="-20" width="950" height="420" fill="#ffffff"/>
+<ellipse cx="80" cy="190" rx="80" ry="30" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<ellipse cx="425" cy="190" rx="95" ry="30" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<ellipse cx="815" cy="110" rx="95" ry="30" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<ellipse cx="815" cy="280" rx="95" ry="30" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="160,190 330,190" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="330,190 320,185.5 320,194.5" fill="#1e1e1e"/>
+<polyline points="515,175 722,115" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="722,115 711.1,113.5 713.6,122.1" fill="#1e1e1e"/>
+<polyline points="515,205 722,275" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="722,275 713.9,267.5 711,276" fill="#1e1e1e"/>
+<polyline points="395,162 395,110 455,110 455,162" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="455,162 459.5,152 450.5,152" fill="#1e1e1e"/>
+<rect x="300" y="320" width="250" height="60" rx="8" fill="#d0bfff" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
+<polyline points="425,220 425,320" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/><polygon points="425,320 429.5,310 420.5,310" fill="#1e1e1e"/>
+<text x="0" y="24" font-size="24" text-anchor="start" fill="#1e1e1e">The life of a charge</text>
+<text x="0" y="48" font-size="14" text-anchor="start" fill="#5c5f66">A final status never changes. Parked is a separate list, not a status.</text>
+<text x="80" y="196" font-size="16" text-anchor="middle" fill="#1e1e1e">PENDING</text>
+<text x="425" y="196" font-size="16" text-anchor="middle" fill="#1e1e1e">PROCESSING</text>
+<text x="815" y="116" font-size="16" text-anchor="middle" fill="#1e1e1e">SUCCEEDED</text>
+<text x="815" y="286" font-size="16" text-anchor="middle" fill="#1e1e1e">FAILED</text>
+<rect x="203.2" y="148.5" width="83.6" height="35" fill="#ffffff"/><text x="245" y="162.5" font-size="14" text-anchor="middle" fill="#1e1e1e">a consumer</text><text x="245" y="180" font-size="14" text-anchor="middle" fill="#1e1e1e">takes it</text>
+<rect x="584.3" y="124.3" width="68.5" height="17.5" fill="#ffffff"/><text x="618.5" y="138.3" font-size="14" text-anchor="middle" fill="#1e1e1e">approved</text>
+<rect x="584.3" y="243.3" width="68.5" height="17.5" fill="#ffffff"/><text x="618.5" y="257.3" font-size="14" text-anchor="middle" fill="#1e1e1e">declined</text>
+<rect x="379.4" y="85.3" width="91.2" height="17.5" fill="#ffffff"/><text x="425" y="99.3" font-size="14" text-anchor="middle" fill="#1e1e1e">tried again</text>
+<text x="425" y="355.3" font-size="14" text-anchor="middle" fill="#1e1e1e">listed in parked_charge</text>
+<rect x="379.4" y="261.3" width="91.2" height="17.5" fill="#ffffff"/><text x="425" y="275.3" font-size="14" text-anchor="middle" fill="#1e1e1e">given up on</text>
+</svg>

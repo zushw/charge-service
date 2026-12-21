@@ -16,7 +16,7 @@ drawn, tries the routes from a browser and reproduces each failure with written 
 | 3 | descriptions, examples and errors on each route | done | see the log |
 | 4 | the contract of the Kafka message (AsyncAPI) | done | see the log |
 | 5 | diagrams: context and components | done | see the log |
-| 6 | diagrams: a charge, its failures and its states | pending | |
+| 6 | diagrams: a charge, its failures and its states | done | see the log |
 | 7 | diagrams: tables, cluster and observability | pending | |
 | 8 | guides: architecture and technologies | pending | |
 | 9 | getting started, the failure walkthroughs and the README | pending | |
