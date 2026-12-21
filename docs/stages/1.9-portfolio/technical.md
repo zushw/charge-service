@@ -23,7 +23,7 @@ drawn, tries the routes from a browser and reproduces each failure with written 
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** none yet.
-**Waiting on the human:** nothing.
+**Waiting on the human:** the approval to push.
 
 ## Problem
 
@@ -115,3 +115,10 @@ yes first.
   inner `if`, so an area that names a single file is ignored, and one that names a folder with anything but
   markdown crashes with EISDIR. Not fixed here; the areas must name folders holding only markdown.
 - `[deviation]` the diagram index is `docs/guide/diagrams.md`, not a file beside the drawings, for that reason.
+- `[finding]` audit, 2026-12-21, clean-context review: three claims did not hold and were fixed in the
+  commits after the last task: BR-CHG-5 (a `LIVE` rule contradicted by the opened paths, now rewritten
+  and tested by `ApiDocsIT`), the eventId text of the Kafka contract, and scenario 5 of the walkthroughs.
+  Lesson L1. Tests that checked less than the filter opens were widened (229 cases, 0 failures).
+- `[finding]` not done: `docs/api/asyncapi.yaml` was not validated against the AsyncAPI specification, only
+  its payload schema against the example; the `.excalidraw` files were not opened in Excalidraw itself;
+  the cluster image was not rebuilt, so the screen on the cluster is unseen.
