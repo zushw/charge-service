@@ -47,6 +47,7 @@ harness's `docs/design/failure-classes.md` — read it once; it is why the check
 
 | # | Date | Phase | What escaped | The check that was born | Where it lives |
 |---|---|---|---|---|---|
+| L1 | 2026-12-21 | plan | a change to `ApiKeyFilter` contradicted a `LIVE` rule that cites the file; the plan did not list it | `grep -rn <file name> docs/business-rules` for every production file in the plan, and each row found is named in it | skill `stage-plan`, the pre-flight |
 
 <!-- Phases: understanding · questions · plan · execution · audit · documentation · external
      contract · report. One row per lesson; L1, L2, … in order of discovery. -->

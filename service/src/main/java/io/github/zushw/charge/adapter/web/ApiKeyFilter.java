@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -18,7 +19,11 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Every path needs a client or the operator key, except the health ones and the metrics, matched exactly. */
+/**
+ * Every path needs a client or the operator key, except the health ones, the metrics and, when they are
+ * switched on, the route contract and its screen. Each open path is matched exactly: the path compared is
+ * the one as sent, so a prefix could be walked out of with "..".
+ */
 @Component
 class ApiKeyFilter extends OncePerRequestFilter {
 
@@ -31,13 +36,31 @@ class ApiKeyFilter extends OncePerRequestFilter {
     private static final Set<String> OPEN =
             Set.of("/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness",
                     "/actuator/prometheus");
+    private static final Set<String> CONTRACT = Set.of("/v3/api-docs", "/v3/api-docs.yaml");
+    /** The screen and the files it loads; it reads the contract, so it is open only along with it. */
+    private static final Set<String> SCREEN = Set.of("/v3/api-docs/swagger-config", "/swagger-ui.html",
+            "/swagger-ui/index.html", "/swagger-ui/swagger-ui.css", "/swagger-ui/index.css",
+            "/swagger-ui/swagger-ui-bundle.js", "/swagger-ui/swagger-ui-standalone-preset.js",
+            "/swagger-ui/swagger-initializer.js", "/swagger-ui/favicon-16x16.png", "/swagger-ui/favicon-32x32.png");
 
     private final ApiClients clients;
 
     private final byte[] operatorKeyHash;
 
-    ApiKeyFilter(ApiClients clients, @Value("${charge.operator.api-key}") String operatorKey) {
+    private final Set<String> open;
+
+    ApiKeyFilter(ApiClients clients, @Value("${charge.operator.api-key}") String operatorKey,
+            @Value("${springdoc.api-docs.enabled:false}") boolean contract,
+            @Value("${springdoc.swagger-ui.enabled:false}") boolean screen) {
         this.clients = clients;
+        var paths = new HashSet<>(OPEN);
+        if (contract) {
+            paths.addAll(CONTRACT);
+        }
+        if (contract && screen) {
+            paths.addAll(SCREEN);
+        }
+        this.open = Set.copyOf(paths);
         // Spring leaves an unset variable as the literal placeholder.
         if (operatorKey.startsWith("${") || operatorKey.length() < SHORTEST_OPERATOR_KEY) {
             throw new IllegalStateException("environment variable OPERATOR_API_KEY is not set or is shorter than "
@@ -48,7 +71,7 @@ class ApiKeyFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return OPEN.contains(request.getRequestURI());
+        return open.contains(request.getRequestURI());
     }
 
     @Override

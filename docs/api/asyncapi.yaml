@@ -1,0 +1,140 @@
+# The contract of the Kafka message, written by hand. The routes have a generated one: run with the
+# local profile and open http://localhost:8080/swagger-ui.html.
+asyncapi: 3.0.0
+
+info:
+  title: charge-service events
+  version: '1'
+  description: >-
+    Every committed charge is announced on charge.created through an outbox, at least once: a
+    consumer must expect the same eventId again. The service is also the consumer that takes each
+    announced charge to the payment provider.
+    One charge can also be announced again under a new eventId (an operator's replay, or the sweep of
+    stuck charges), so what must happen once per charge is told apart by chargeId.
+
+defaultContentType: application/json
+
+servers:
+  local:
+    host: localhost:9092
+    protocol: kafka
+    description: The Kafka of compose.yaml
+
+channels:
+  chargeCreated:
+    address: charge.created
+    description: 3 partitions, keyed by charge id, so the messages of one charge stay in order here.
+    messages:
+      chargeCreated:
+        $ref: '#/components/messages/ChargeCreated'
+  chargeCreatedRetry:
+    address: charge.created-retry-{attempt}
+    description: >-
+      The same message, waiting to be tried again: 5s, 30s, 2m, 10m, 20m and 25m for the topics 0 to
+      5 (charge.retry.waits). 3 partitions each.
+    parameters:
+      attempt:
+        enum: ['0', '1', '2', '3', '4', '5']
+    messages:
+      chargeCreated:
+        $ref: '#/components/messages/ChargeCreated'
+  chargeCreatedDeadLetter:
+    address: charge.created-dlt
+    description: >-
+      The same message, given up on. Its charge is recorded as parked and the operator replays it; a
+      message that cannot be read stays here and is only logged.
+    messages:
+      chargeCreated:
+        $ref: '#/components/messages/ChargeCreated'
+
+operations:
+  announceCharge:
+    action: send
+    summary: The outbox routine publishes each charge that was committed.
+    channel:
+      $ref: '#/channels/chargeCreated'
+  processCharge:
+    action: receive
+    summary: >-
+      Takes the charge to the provider. Reads chargeId from the message and, from the record, its
+      timestamp, from which the hour of an unavailable provider counts.
+    bindings:
+      kafka:
+        groupId:
+          type: string
+          enum: [charge-service]
+    channel:
+      $ref: '#/channels/chargeCreated'
+  retryCharge:
+    action: receive
+    summary: Tries again after the wait of the topic.
+    channel:
+      $ref: '#/channels/chargeCreatedRetry'
+  parkCharge:
+    action: receive
+    summary: >-
+      Records the charge as parked. The reason comes from the headers kafka_exception-cause-fqcn and
+      kafka_exception-message that Spring Kafka adds; without them it is "unknown: unknown".
+    channel:
+      $ref: '#/channels/chargeCreatedDeadLetter'
+
+components:
+  messages:
+    ChargeCreated:
+      name: ChargeCreated
+      title: A charge was created
+      headers:
+        type: object
+        properties:
+          traceparent:
+            type: string
+            description: >-
+              W3C Trace Context of what wrote the event: the creating request, the operator's replay or
+              the run of the sweep.
+      bindings:
+        kafka:
+          key:
+            type: string
+            format: uuid
+            description: The charge id.
+      payload:
+        $ref: '#/components/schemas/ChargeCreatedV1'
+      examples:
+        - payload:
+            eventId: 11111111-1111-1111-1111-111111111111
+            version: 1
+            chargeId: 22222222-2222-2222-2222-222222222222
+            clientId: 33333333-3333-3333-3333-333333333333
+            amount: '10.50'
+            currency: BRL
+            occurredAt: '2026-12-17T12:00:00.123456Z'
+
+  schemas:
+    ChargeCreatedV1:
+      type: object
+      required: [eventId, version, chargeId, clientId, amount, currency, occurredAt]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: The same when the same announcement is delivered again.
+        version:
+          type: integer
+          const: 1
+        chargeId:
+          type: string
+          format: uuid
+        clientId:
+          type: string
+          format: uuid
+        amount:
+          type: string
+          pattern: '^\d+(\.\d+)?$'
+          description: Decimal in a string, with the decimal places of the currency.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+        occurredAt:
+          type: string
+          format: date-time
+          description: When the charge was created, in UTC.

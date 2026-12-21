@@ -1,11 +1,15 @@
 ---
 tags: [area]
-last_verified_commit: 9861cc4
+last_verified_commit: 62691ec
 ---
 
 # Charges
 
 `POST /v1/charges` and `GET /v1/charges/{id}`, both behind the client's API key (`ApiKeyFilter`).
+
+The route contract (OpenAPI, by springdoc) and its Swagger screen are served, without a key, only when
+`springdoc.api-docs.enabled` and `springdoc.swagger-ui.enabled` are true: the `local` profile sets them,
+`application.yaml` does not. `ApiKeyFilter` opens each path exactly (ADR 1.9.0001, `ApiDocsIT`).
 
 Creation (`ChargeService.create`):
 

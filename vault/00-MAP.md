@@ -22,6 +22,7 @@ How each area works today, hand-written from the code.
 
 ## Where docs already live
 
+- `docs/guide/` — the system as a whole: architecture, technologies, diagrams, getting started
 - `docs/dev/state.md` — what is in flight now
 - `docs/business-rules/` — what has to be true, with status
 - `docs/adr/INDEX.md` — the decisions that restrict future work

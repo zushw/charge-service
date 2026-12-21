@@ -65,6 +65,15 @@ charge:
     # One retry topic for each; about an hour in all.
     waits: 5s,30s,2m,10m,20m,25m
 
+springdoc:
+  # The route contract and its screen are read without a key, so they are off unless switched on.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+  # Each route names its own errors; otherwise every route would claim those of the error handler.
+  override-with-generic-response: false
+
 logging:
   structured:
     format:

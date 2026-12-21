@@ -14,6 +14,11 @@ charge:
     api-key: local-operator-key-for-development-only
   provider:
     url: http://localhost:8081
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 management:
   tracing:
     # Every trace, to see one charge from end to end; the default keeps one in ten.

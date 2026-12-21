@@ -8,6 +8,17 @@ charge is taken to a fake, unreliable provider at most once, failures wait and r
 given up on can be replayed, and metrics, traces and one dashboard show where each charge is. The plan is in
 [`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
 
+## Understand it and try it
+
+| You want | Read |
+|---|---|
+| the whole picture, and why nothing is charged twice | [`docs/guide/architecture.md`](docs/guide/architecture.md) |
+| what each technology is and does here | [`docs/guide/technologies.md`](docs/guide/technologies.md) |
+| the drawings | [`docs/guide/diagrams.md`](docs/guide/diagrams.md) |
+| to run it and reproduce each failure | [`docs/guide/getting-started.md`](docs/guide/getting-started.md) |
+| the routes | <http://localhost:8080/swagger-ui.html>, with the service running under the `local` profile |
+| the Kafka message | [`docs/api/asyncapi.yaml`](docs/api/asyncapi.yaml) |
+
 ## Run it
 
 Needs JDK 21 and Docker. Two programs: the service and the fake provider.
@@ -53,7 +64,8 @@ same, with nothing created.
 A charge and its event are saved together, and a routine publishes pending events to the
 `charge.created` topic twice a second, keyed by charge id. The message is shaped like
 [this example](service/src/test/resources/contracts/charge-created.v1.json). Delivery is at least
-once: consumers must expect the same `eventId` again.
+once: consumers must expect the same `eventId` again. A replay, or the sweep of stuck charges, announces
+the same charge under a new one.
 
 With Kafka down, charges are still created; their events wait and are sent when it returns. To see it:
 
