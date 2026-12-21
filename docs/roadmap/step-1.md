@@ -1,6 +1,6 @@
 ---
 status: open
-updated_at: 2026-12-17
+updated_at: 2026-12-21
 bounded_context: shared
 ---
 
@@ -22,8 +22,8 @@ with tests that reproduce each failure.
 | **1.5** | retries | M | ✅ done | failures wait, retry, dead-letter and can be replayed; stuck charges are found |
 | **1.6** | observability | M | ✅ merged | metrics, traces and a dashboard show where each charge is |
 | **1.7** | load | M | ✅ merged | a k6 result before and after one optimisation |
-| **1.8** | kubernetes | M | ✅ done, not merged | the system runs on a local cluster |
-| **1.9** | portfolio | S | pending | the README lets a stranger run the failure scenarios |
+| **1.8** | kubernetes | M | ✅ merged | the system runs on a local cluster |
+| **1.9** | portfolio | M | 🚧 in progress | a stranger understands the system from diagrams and contracts, and runs the failure scenarios from the README |
 | **1.10** | aws | M | pending | Terraform deploy, only after the owner approves the estimated cost |
 
 ## Order, and why

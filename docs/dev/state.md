@@ -10,7 +10,9 @@
 
 ## In flight
 
-Stage 1.8 (the system on a local Kubernetes cluster), Tier M, on branch `feat/kubernetes`: implemented and checked, including the fixes for what a Kafka recreated without its data broke (tasks 8 to 12), pushed, with a pull request open into `develop`; audited on 2026-12-21 ([`audit.md`](../stages/1.8-kubernetes/audit.md)), not merged. Plan: [`../stages/1.8-kubernetes/technical.md`](../stages/1.8-kubernetes/technical.md).
+Stage 1.9 (the system can be understood and tried from the repository), Tier M, on branch `feat/portfolio-docs`: planned and approved on 2026-12-21, in execution. Plan: [`../stages/1.9-portfolio/technical.md`](../stages/1.9-portfolio/technical.md).
+
+Merged into develop on 2026-12-21 (c09389b): Stage 1.8, the system on a local Kubernetes cluster (zushw/charge-service#8). Its audit: [`audit.md`](../stages/1.8-kubernetes/audit.md).
 
 Merged into develop on 2026-12-20 (0efdb2f): Stage 1.7, the load test (zushw/charge-service#7).
 
