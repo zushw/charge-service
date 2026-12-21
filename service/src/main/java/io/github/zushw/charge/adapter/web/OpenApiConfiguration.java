@@ -29,7 +29,8 @@ class OpenApiConfiguration {
     OpenAPI contract() {
         return new OpenAPI()
                 .info(new Info().title("charge-service").version("v1").description(
-                        "Charges processed once under retries, crashes and messages delivered twice."))
+                        "Charges processed once under retries, crashes and messages delivered twice. "
+                                + "Any route can also answer 406 (nothing it can send is accepted) or 500."))
                 .components(new Components()
                         .addSecuritySchemes(CLIENT_KEY, bearer("The key of one client of the service"))
                         .addSecuritySchemes(OPERATOR_KEY, bearer("The key of whoever operates the service")));

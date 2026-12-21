@@ -113,7 +113,7 @@ class ChargeController {
             @Schema(allowableValues = {"PENDING", "PROCESSING", "SUCCEEDED", "FAILED"}) String status,
             @Schema(example = "10.50") String amount,
             @Schema(example = "BRL") String currency,
-            @Schema(example = "order 1042") String description,
+            @Schema(example = "order 1042", description = "null when none was given") String description,
             Instant createdAt) {
 
         static ChargeResponse of(Charge charge) {

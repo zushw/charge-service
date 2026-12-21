@@ -23,7 +23,8 @@ class ApiDocsOffIT {
 
     @ParameterizedTest
     @ValueSource(strings = {"/v3/api-docs", "/v3/api-docs/swagger-config", "/swagger-ui.html",
-            "/swagger-ui/index.html", "/swagger-ui/swagger-initializer.js"})
+            "/swagger-ui/index.html", "/swagger-ui/swagger-initializer.js", "/v3/api-docs.yaml",
+            "/swagger-ui/favicon-32x32.png"})
     void asksForAKeyOnTheDocumentationPaths(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isUnauthorized());
     }

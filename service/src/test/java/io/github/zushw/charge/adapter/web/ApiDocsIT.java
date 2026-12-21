@@ -30,7 +30,8 @@ class ApiDocsIT {
     @ParameterizedTest
     @ValueSource(strings = {"/v3/api-docs", "/v3/api-docs/swagger-config", "/swagger-ui/index.html",
             "/swagger-ui/swagger-ui.css", "/swagger-ui/index.css", "/swagger-ui/swagger-ui-bundle.js",
-            "/swagger-ui/swagger-ui-standalone-preset.js", "/swagger-ui/swagger-initializer.js"})
+            "/swagger-ui/swagger-ui-standalone-preset.js", "/swagger-ui/swagger-initializer.js", "/v3/api-docs.yaml",
+            "/swagger-ui/favicon-16x16.png", "/swagger-ui/favicon-32x32.png"})
     void servesTheDocumentAndTheScreenWithoutAKey(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isOk());
     }
@@ -83,6 +84,17 @@ class ApiDocsIT {
         assertThat(fields).containsOnlyKeys("amount", "currency", "description");
         assertThat(fields.values()).allSatisfy(field -> assertThat(field).containsEntry("type", "string"));
         assertThat(required).containsExactlyInAnyOrder("amount", "currency");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "get  | /v1/charges/{id}                      | id",
+            "post | /v1/operator/parked/{chargeId}/replay | chargeId"})
+    void namesTheParameterInThePath(String method, String path, String name) throws Exception {
+        List<String> parameters = JsonPath.read(document(),
+                "$.paths['" + path + "']." + method + ".parameters[?(@.in=='path')].name");
+
+        assertThat(parameters).containsExactly(name);
     }
 
     private String document() throws Exception {
