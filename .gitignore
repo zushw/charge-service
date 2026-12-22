@@ -14,3 +14,10 @@ target/
 *.iml
 load/last-summary.json
 load/last-summary.txt
+
+# Terraform: state and plans can hold secrets, the folder holds 800 MB of provider
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+.terraform/

@@ -49,7 +49,48 @@ forgotten, how to verify it ran, and the order relative to the deploy of the cod
      continuously across Stages so a number never means two things. Items that are DECISIONS of
      the human, not steps of the deploy, are marked as such in the title. -->
 
-None.
+The items below wait for a first `terraform apply` of `deploy/aws`, which is not planned: the owner
+decided on 2026-12-22 not to host the system.
+
+### 1 · Two secrets in Parameter Store — **before**
+
+| | |
+|---|---|
+| **What to run** | the two `aws ssm put-parameter` commands of `deploy/aws/README.md`, step 1 |
+| **Which** | `/charge-service/db-password` and `/charge-service/operator-api-key` |
+| **What breaks if it is forgotten** | the containers never start; the reason shows only in `journalctl -u charge` on the machine |
+| **How to verify it ran** | `aws ssm get-parameters --region us-east-1 --names /charge-service/db-password /charge-service/operator-api-key --query InvalidParameters` answers `[]` |
+| **Order** | secrets, then `terraform apply` |
+
+### 2 · The two images in the registry — **after**
+
+| | |
+|---|---|
+| **What to run** | step 3 of `deploy/aws/README.md`, on a computer with Docker |
+| **Which** | `charge-service:latest` and `fake-provider:latest`, built for ARM |
+| **What breaks if it is forgotten** | the machine retries every minute and nothing answers |
+| **How to verify it ran** | `aws ecr describe-images --region us-east-1 --repository-name charge-service` lists `latest`, and the same for `fake-provider` |
+| **Order** | after `terraform apply`, which creates the repositories |
+
+### 3 · One client — **after**
+
+| | |
+|---|---|
+| **What to run** | step 4 of `deploy/aws/README.md`, on the machine |
+| **Which** | one row of `api_client` |
+| **What breaks if it is forgotten** | every request answers 401 |
+| **How to verify it ran** | a request with the printed key answers `201` |
+| **Order** | after the containers are up |
+
+### 4 · A usage limit before any public address — **decision of the human**
+
+| | |
+|---|---|
+| **What to run** | nothing today: the API has no public address |
+| **Which** | a usage limit and TLS, neither of which exists |
+| **What breaks if it is forgotten** | anyone can create charges without bound; nothing warns |
+| **How to verify it ran** | `terraform test` and `sh check.sh`, in `deploy/aws`, still pass while this is pending |
+| **Order** | before adding any inbound rule |
 
 ---
 

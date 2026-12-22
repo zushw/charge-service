@@ -1,0 +1,98 @@
+# What the AWS machine runs (boot.sh.tftpl writes this file on it). Also runs on a developer's
+# computer, with the two images built by deploy/build-images.sh:
+#   docker compose -f deploy/aws/compose.yaml --env-file <file made from .env.example> up -d
+#
+# Only the service publishes a port, and only to the machine itself: it is reached through the
+# session tunnel (README.md). The limits come from what was measured (deploy/README.md).
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: charges
+      POSTGRES_USER: charges
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?missing}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U charges -d charges"]
+      interval: 5s
+      retries: 20
+    mem_limit: 192m
+
+  # A new volume belongs to root, and the image runs as user 1000: without this the broker restarts
+  # for ever with AccessDeniedException on its own directory.
+  kafka-volume:
+    image: postgres:17-alpine
+    entrypoint: ["chown", "-R", "1000:1000", "/data"]
+    volumes:
+      - kafka-data:/data
+
+  # One broker. Every setting is a variable because the image reads its default file only while no
+  # KAFKA_* variable is set (deploy/k8s/kafka.yaml).
+  kafka:
+    image: apache/kafka-native:4.1.0
+    restart: unless-stopped
+    depends_on:
+      kafka-volume:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_NODE_ID: "1"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_SHARE_COORDINATOR_STATE_TOPIC_MIN_ISR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    mem_limit: 512m
+
+  provider:
+    image: ${PROVIDER_IMAGE:-fake-provider:dev}
+    restart: unless-stopped
+    environment:
+      PROVIDER_ERROR_SHARE: "0.05"
+      PROVIDER_SLOW_SHARE: "0.05"
+      PROVIDER_DECLINE_SHARE: "0.05"
+      PROVIDER_LOST_ANSWER_SHARE: "0.05"
+      PROVIDER_BIND_ADDRESS: 0.0.0.0
+      JAVA_TOOL_OPTIONS: -Xmx128m
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 160m
+
+  # No `local` profile: its client key is public. A client is added by hand (README.md).
+  service:
+    image: ${SERVICE_IMAGE:-charge-service:dev}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/charges
+      DB_USERNAME: charges
+      DB_PASSWORD: ${DB_PASSWORD:?missing}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      PROVIDER_URL: http://provider:8081
+      OPERATOR_API_KEY: ${OPERATOR_API_KEY:?missing}
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    ports:
+      - "127.0.0.1:8080:8080"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 640m
+
+volumes:
+  postgres-data:
+  kafka-data:
