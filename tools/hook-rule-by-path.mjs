@@ -5,10 +5,10 @@
  *
  * ## Why this file exists
  *
- * Claude Code already loads a rule with `paths:` on demand, and the documentation says
- * exactly when: *"path-scoped rules trigger when Claude **reads** files matching the
- * pattern"*. The trigger is the agent OPENING the file through its tools — not the
- * file changing.
+ * Claude Code already loads a rule with `paths:` on demand — when the agent reads, writes or edits
+ * a matching file through its tools, or views it with a shell command that counts as a read. A file
+ * changed by a shell command such as `sed -i` does not load it
+ * (https://code.claude.com/docs/en/memory#path-specific-rules, read on 2026-12-22).
  *
  * Measured in the origin, and the cost was concrete: a whole session edited dozens of
  * test files through scripts run in the shell, and the testing rule **never** loaded.

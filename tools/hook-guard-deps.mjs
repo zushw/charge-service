@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * hook-guard-deps — PreToolUse on the shell and on the edit tools. A command that ADDS a named
- * package, or an edit that adds one to a `pom.xml`, goes to the human, with what the public
- * registry says about that name.
+ * package, or an edit that adds one to a manifest, goes to the human. With the stack pack of that
+ * ecosystem installed, the question carries what its public registry says about the name.
  *
  * ## Why
  *
@@ -15,26 +15,25 @@
  *
  * ## What it reads
  *
- * npm / yarn / pnpm / bun `add|install|i <names>` → registry.npmjs.org; `pip install <names>`,
- * `uv add`, `poetry add` → pypi.org. Other managers (`cargo add`, `go get`) are asked about
- * without a lookup. A bare `npm install` / `pip install -r requirements.txt` installs what the
+ * npm / yarn / pnpm / bun `add|install|i <names>`, `pip install <names>`, `uv add`,
+ * `poetry add`, `cargo add` and `go get` are read here; which registry knows a name is the
+ * stack's to say. A bare `npm install` / `pip install -r requirements.txt` installs what the
  * manifest already declares and passes untouched.
  *
- * Maven has no command that adds a dependency: the manifest is edited. So an edit to a `pom.xml`
- * is compared before and after, and every new `groupId:artifactId` (dependency, plugin, extension,
- * annotation processor, parent) is looked up on Maven Central. A version change passes. A name
- * Central does not have is denied, except when it may live elsewhere: the project's own group, or a
- * pom that declares `<repositories>`. A `pom.xml` written through the SHELL is not seen.
+ * Some managers add by editing the manifest, not by a command. An edit to a known manifest is
+ * compared before and after. Where a stack module (`tools/stacks/`) can read the file, only a new
+ * name is asked about; where none can, the lines the edit adds are shown, whatever they are — the
+ * human is who knows if one is a dependency. A manifest written through the SHELL is not seen.
  *
- * Only the PACKAGE NAME (for Maven, also its first version, to date it) leaves the machine, and
- * only to the public registry of that manager.
+ * Only the PACKAGE NAME leaves the machine (a stack may add a version, to date it), and only to
+ * the public registry of that manager.
  * `verification.registryLookup: false` (or `HARNESS_NO_NETWORK=1`) turns the lookup off: the
  * question is still asked, and says the name was not verified.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadConfig, readStdin, repoRoot, verification } from './verify-common.mjs';
+import { loadConfig, loadStacks, readStdin, relPath, repoRoot, verification } from './verify-common.mjs';
 import { commands } from './shell-words.mjs';
 import { logEvent } from './run-log.mjs';
 
@@ -98,30 +97,22 @@ export function bareName(eco, spec) {
   return spec.split(/[\[<>=!~;\s]/)[0];
 }
 
-/** What a pom pulls in, as `groupId:artifactId`, and what it says about itself. */
-export function readPom(text) {
-  const xml = String(text).replace(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>/g, '');
-  const HOLDERS = ['dependency', 'plugin', 'extension', 'path', 'parent'];
-  const names = new Set();
-  const own = new Set();
-  const stack = [];
-  for (const [, closing, tag, selfClosed, body] of xml.matchAll(/<(\/?)([\w.:-]+)(?:\s[^<>]*?)?(\/?)>([^<]*)/g)) {
-    if (selfClosed) continue;
-    if (!closing) {
-      stack.push({ tag, text: body.trim(), child: {} });
-      continue;
-    }
-    const el = stack.pop();
-    if (!el) break;
-    const up = stack.at(-1);
-    if (up && (tag === 'groupId' || tag === 'artifactId')) up.child[tag] = el.text;
-    if (tag === 'groupId' && (up?.tag === 'project' || (up?.tag === 'parent' && stack.at(-2)?.tag === 'project'))) own.add(el.text);
-    if (!HOLDERS.includes(tag) || !el.child.artifactId) continue;
-    const group = el.child.groupId || (tag === 'plugin' ? 'org.apache.maven.plugins' : '');
-    // a module of this same build
-    if (group && !/^\$\{(project|pom)\.groupId\}$/.test(group)) names.add(`${group}:${el.child.artifactId}`);
-  }
-  return { names, own, otherRepositories: /<(repositories|pluginRepositories)>/.test(xml) };
+/** The files that declare dependencies, by name. No language is read here: only which file to watch. */
+const MANIFESTS =
+  /^(package\.json|pom\.xml|requirements[\w.-]*\.txt|pyproject\.toml|Pipfile|Cargo\.toml|go\.mod|composer\.json|Gemfile|[\w.-]+\.gemspec|build\.gradle(\.kts)?|libs\.versions\.toml|pubspec\.yaml|Package\.swift|[\w.-]+\.[cf]sproj|Directory\.Packages\.props)$/;
+
+/** The lines the edit adds that say something: not blank, not punctuation alone. */
+function addedLines(before, after) {
+  const had = new Map();
+  const trim = (l) => l.trim().replace(/,$/, '');
+  for (const l of before.split('\n').map(trim)) had.set(l, (had.get(l) || 0) + 1);
+  return after
+    .split('\n')
+    .map(trim)
+    .filter((l) => {
+      if (had.get(l)) return had.set(l, had.get(l) - 1) && false;
+      return /[A-Za-z0-9]/.test(l);
+    });
 }
 
 /** The whole file before and after this edit, or null when the tool input does not say. */
@@ -144,46 +135,14 @@ function beforeAfter(file, tool, ti) {
   return [before, after];
 }
 
-async function lookupMaven(name) {
-  const [group, artifact] = name.split(':');
-  if (![group, artifact].every((p) => /^[\w-]+(\.[\w-]+)*$/.test(p))) return { unknown: 'its name is not literal' };
-  const base = `https://repo1.maven.org/maven2/${group.replaceAll('.', '/')}/${artifact}`;
-  const get = (url, method = 'GET') => fetch(url, { method, signal: AbortSignal.timeout(6000) });
-  const res = await get(`${base}/maven-metadata.xml`);
-  if (res.status === 404) return { exists: false };
-  if (!res.ok) return { unknown: `the registry answered ${res.status}` };
-  // the list is in publication order, and the registry dates each file
-  const first = (await res.text()).match(/<version>([\w.+-]+)<\/version>/)?.[1];
-  const pom = first && (await get(`${base}/${first}/${artifact}-${first}.pom`, 'HEAD'));
-  const modified = pom?.ok ? pom.headers.get('last-modified') : null;
-  return { exists: true, created: modified };
-}
-
-export async function lookup(eco, name) {
-  const unreachable = (e) => ({ unknown: e?.name === 'TimeoutError' ? 'the registry did not answer in time' : 'the registry could not be reached' });
-  if (eco === 'maven') return lookupMaven(name).catch(unreachable);
-  const url =
-    eco === 'npm'
-      ? `https://registry.npmjs.org/${name.replace('/', '%2F')}`
-      : `https://pypi.org/pypi/${encodeURIComponent(name)}/json`;
+/** What the registry of this ecosystem says, asked through the stack that knows it. */
+export async function lookup(eco, name, stacks = []) {
+  const registry = stacks.find((s) => s.registries?.[eco])?.registries[eco];
+  if (!registry) return { unknown: 'no stack pack installed knows its registry' };
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
-    if (res.status === 404) return { exists: false };
-    if (!res.ok) return { unknown: `the registry answered ${res.status}` };
-    const body = await res.json();
-    let created = null;
-    if (eco === 'npm') created = body?.time?.created;
-    else {
-      const uploads = Object.values(body?.releases || {})
-        .flat()
-        .map((f) => f?.upload_time_iso_8601)
-        .filter(Boolean)
-        .sort();
-      created = uploads[0] || null;
-    }
-    return { exists: true, created };
+    return await registry(name);
   } catch (e) {
-    return unreachable(e);
+    return { unknown: e?.name === 'TimeoutError' ? 'the registry did not answer in time' : 'the registry could not be reached' };
   }
 }
 
@@ -191,23 +150,39 @@ async function main() {
   const input = JSON.parse((await readStdin()) || '{}');
   const tool = input.tool_name;
   const shell = tool === 'Bash' || tool === 'PowerShell';
-  const pomFile = ['Edit', 'Write', 'MultiEdit'].includes(tool) ? String(input.tool_input?.file_path || '') : '';
-  if (!shell && path.basename(pomFile) !== 'pom.xml') return;
+  const edited = ['Edit', 'Write', 'MultiEdit'].includes(tool) ? String(input.tool_input?.file_path || '') : '';
+  if (!shell && !edited) return;
   const root = repoRoot(input.cwd || process.cwd()) || process.cwd();
   const cfg = loadConfig(root);
   const v = verification(cfg);
   if (!v.guardDependencies) return;
+  const stacks = await loadStacks(root);
+  const manifest = edited && stacks.flatMap((s) => s.manifests || []).find((m) => m.file.test(path.basename(edited)));
+  if (!shell && !manifest) {
+    if (!MANIFESTS.test(path.basename(edited))) return;
+    const pair = beforeAfter(path.resolve(root, edited), tool, input.tool_input);
+    const added = pair ? addedLines(...pair) : [];
+    if (!added.length) return;
+    const shown = added.slice(0, 8).map((l) => l.slice(0, 100)).join(' | ');
+    return decide(
+      root,
+      cfg,
+      input.session_id,
+      'ask',
+      `${relPath(root, edited) || edited} declares dependencies, and this edit adds ${added.length} line(s): ${shown}${added.length > 8 ? ' | …' : ''}. If one is a new dependency, it is a material fork (it enters the image and the CVE surface).`,
+    );
+  }
   let installs = [];
   // names the public registry may rightly not have
   let elsewhere = () => false;
   if (shell) installs = parseInstalls(input.tool_input?.command || '', { powershell: tool === 'PowerShell' });
   else {
-    const pair = beforeAfter(path.resolve(root, pomFile), tool, input.tool_input);
+    const pair = beforeAfter(path.resolve(root, edited), tool, input.tool_input);
     if (!pair) return;
-    const [before, after] = pair.map(readPom);
+    const [before, after] = pair.map((text) => manifest.read(text));
     const names = [...after.names].filter((n) => !before.names.has(n));
-    if (names.length) installs = [{ ecosystem: 'maven', names }];
-    elsewhere = (name) => after.otherRepositories || after.own.has(name.split(':')[0]);
+    if (names.length) installs = [{ ecosystem: manifest.ecosystem, names }];
+    elsewhere = after.elsewhere || elsewhere;
   }
   if (!installs.length) return;
 
@@ -216,13 +191,14 @@ async function main() {
   const missing = [];
   for (const { ecosystem, names } of installs) {
     for (const spec of names) {
-      const name = ecosystem === 'maven' ? spec : bareName(ecosystem, spec);
+      // a manifest reader already returns bare names; a command spells versions and extras
+      const name = shell ? bareName(ecosystem, spec) : spec;
       if (ecosystem === 'other' || !online) {
         lines.push(`${name}: not verified against a registry`);
         continue;
       }
-      const r = await lookup(ecosystem, name);
-      if (r.exists === false && elsewhere(name)) lines.push(`${name}: not on Maven Central — check which repository serves it`);
+      const r = await lookup(ecosystem, name, stacks);
+      if (r.exists === false && elsewhere(name)) lines.push(`${name}: not on the public registry — check which repository serves it`);
       else if (r.exists === false) missing.push(name);
       else if (r.unknown) lines.push(`${name}: not verified — ${r.unknown}`);
       else {
@@ -238,11 +214,13 @@ async function main() {
   const reason = deny
     ? `Not installed: ${missing.join(', ')} does not exist on the public registry. A name that does not exist is often one a model invented — check the real package name in its documentation.`
     : `A new dependency is a material fork (it enters the image and the CVE surface). ${lines.join('; ')}.`;
-  logEvent(root, cfg, { session: input.session_id, gate: 'dependency', outcome: deny ? 'deny' : 'ask' });
+  decide(root, cfg, input.session_id, deny ? 'deny' : 'ask', reason);
+}
+
+function decide(root, cfg, session, decision, reason) {
+  logEvent(root, cfg, { session, gate: 'dependency', outcome: decision });
   process.stdout.write(
-    JSON.stringify({
-      hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: deny ? 'deny' : 'ask', permissionDecisionReason: reason },
-    }),
+    JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: decision, permissionDecisionReason: reason } }),
   );
 }
 

@@ -30,7 +30,7 @@ ask**.
 The rest is mechanical. With a tight signal that goes red **on this** defect, the cause appears;
 without one, reading code replaces nothing.
 
-**Spend disproportionate effort here.** Be aggressive, be creative, do not give up early.
+**Spend disproportionate effort here.**
 
 ### The ways, roughly in this order
 

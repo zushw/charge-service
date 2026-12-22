@@ -18,7 +18,7 @@
  *
  */
 
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -249,7 +249,7 @@ pass(hasTheFour, 'the question hook injects the four rules');
  */
 const tmp = os.tmpdir();
 for (const f of fs.readdirSync(tmp)) {
-  if (f.startsWith('claude-rules-injected-hooktest-')) fs.rmSync(path.join(tmp, f), { force: true });
+  if (f.startsWith(`claude-rules-injected-hooktest-${process.pid}-`)) fs.rmSync(path.join(tmp, f), { force: true });
 }
 
 const ruleCases = [
@@ -265,7 +265,7 @@ for (const [expected, cmd, why] of ruleCases) {
   let out = '';
   try {
     out = execFileSync('node', ['tools/hook-rule-by-path.mjs'], {
-      input: JSON.stringify({ session_id: 'hooktest-' + i++, tool_name: 'Bash', tool_input: { command: cmd } }),
+      input: JSON.stringify({ session_id: `hooktest-${process.pid}-` + i++, tool_name: 'Bash', tool_input: { command: cmd } }),
       encoding: 'utf8',
     });
   } catch (e) {
@@ -276,7 +276,7 @@ for (const [expected, cmd, why] of ruleCases) {
 }
 
 const dedupInput = JSON.stringify({
-  session_id: 'hooktest-dedup',
+  session_id: `hooktest-${process.pid}-dedup`,
   tool_name: 'Bash',
   tool_input: { command: 'sed -i s/a/b/ tests/x.spec.ts' },
 });
@@ -532,6 +532,7 @@ pass(once, 'the same rule is not injected twice in the same session');
     const settings = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/settings.json'), 'utf8')).hooks;
     const wired = (event) => (settings[event] || []).flatMap((h) => h.hooks.map((x) => x.command));
     pass(wired('SessionStart').some((c) => /--baseline --track/.test(c)) && wired('PreToolUse').some((c) => /hook-after-tool\.mjs --before/.test(c)) && wired('PostToolUseFailure').some((c) => /hook-after-tool/.test(c)), '[wired] the settings call all three');
+    pass(settings.SessionStart.some((e) => e.matcher.split('|').includes('fork') && e.hooks.some((x) => /--baseline --track/.test(x.command))), '[wired] a forked session records its baseline too: without it, it is asked about the changes of others');
   } finally {
     fs.rmSync(D, { recursive: true, force: true });
     for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith(`claude-verify-${prefix}`)) fs.rmSync(path.join(os.tmpdir(), f), { force: true });
@@ -695,12 +696,6 @@ pass(once, 'the same rule is not injected twice in the same session');
     for (const cmd of ['npx jest', 'cd app && npm test', 'CI=1 yarn test', 'node_modules/.bin/jest', 'python -m pytest', 'go test ./...'])
       pass(counted(cmd), `[test run] ${cmd}`);
     pass(counted('npx jest', 'PowerShell'), '[test run] a test run from PowerShell');
-    for (const cmd of ['./mvnw test', './mvnw -B -q clean verify', 'mvn -pl core -Dtest=FooTest test', 'mvn surefire:test', './mvnw package -DskipTests=false', './mvnw verify -DskipITs', './gradlew test', 'gradle :app:check', './gradlew build -x lint'])
-      pass(counted(cmd), `[test run] ${cmd}`);
-    for (const cmd of ['.\\mvnw.cmd test', '.\\mvnw verify', '& .\\mvnw.cmd -B verify', 'cmd /c mvnw.cmd test', '.\\gradlew.bat test'])
-      pass(counted(cmd, 'PowerShell'), `[test run, PowerShell] ${cmd}`);
-    for (const cmd of ['./mvnw -v', './mvnw clean compile', './mvnw test-compile', './mvnw spotless:check', './mvnw dependency:build-classpath', './mvnw verify -DskipTests', 'mvn install -Dmaven.test.skip=true', './mvnw verify -Dmaven.test.failure.ignore=true', './gradlew assemble', './gradlew build -x test'])
-      pass(!counted(cmd), `[not a test run] ${cmd}`);
   } finally {
     fs.rmSync(D, { recursive: true, force: true });
     fs.rmSync(stateOf, { force: true });
@@ -837,6 +832,40 @@ pass(once, 'the same rule is not injected twice in the same session');
     pass(s.unpriced?.includes('made-up-model'), '[report] a model with no price is named, not counted as free');
     pass(r.stop?.passedFirst === 1 && r.stop?.fixed === 1 && r.stop?.left === 1, '[report] how ends of turn went', JSON.stringify(r.stop));
 
+    // cost per task: m1 and the subagent's a1 fall inside "one", m2 and m3 inside nothing that passed
+    const task = (args, sid = 's1') =>
+      spawnSync('node', [path.join(ROOT, 'tools/task.mjs'), ...args], { cwd: D, env: { ...env, CLAUDE_CODE_SESSION_ID: sid }, encoding: 'utf8' });
+    const kept = fs.readFileSync(log, 'utf8');
+    const event = (at, outcome, ids) => JSON.stringify({ at: `2026-01-01T${at}:00.000Z`, session: 's1', gate: 'task', outcome, ids });
+    fs.appendFileSync(log, [event('09:59', 'start', ['one', '2']), event('10:01', 'passed', ['one']), event('10:02', 'start', ['two', '3']), event('10:30', 'failed', ['two'])].join('\n') + '\n');
+    let k = {};
+    try {
+      k = JSON.parse(spawnSync('node', [path.join(ROOT, 'tools/report.mjs'), '--dir', T, '--json'], { cwd: D, encoding: 'utf8' }).stdout);
+    } catch {
+      /* asserted below */
+    }
+    const one = k.tasks?.list?.find((x) => x.id === 'one') || {};
+    pass(near(one.costUSD, 33.2) && one.result === 'passed' && one.level === '2', '[task] the calls between start and end are its cost, subagent included', JSON.stringify(k.tasks));
+    pass(one.agents?.join() === 'mapper', '[task] the report says which subagents worked inside a task', JSON.stringify(one.agents));
+    pass(k.tasks?.passed === 1 && k.tasks?.failed === 1 && near(k.tasks?.costPerPassedUSD, 33.2), '[task] cost per passed task counts what the failed ones spent', JSON.stringify(k.tasks));
+
+    fs.writeFileSync(log, kept);
+    task(['start', 'from-cli', '--level', '1']);
+    task(['end', 'from-cli', 'passed']);
+    const logged = events().filter((e) => e.gate === 'task');
+    pass(logged.length === 2 && logged.every((e) => e.session === 's1' && e.ids[0] === 'from-cli'), '[task] the command logs both ends with the session', JSON.stringify(logged));
+    pass(task(['start', 'a sentence somebody typed', '--level', '1']).status === 1, '[task] an id that is not a slug is refused: the log carries no text');
+    fs.writeFileSync(log, kept);
+    const bare = [task(['start', 'no-level']).status, task(['end', 'no-level', 'passed']).status];
+    pass(bare.join() === '0,0' && events().some((e) => e.gate === 'task' && e.outcome === 'start' && e.ids.join() === 'no-level'), '[task] a task is marked without a level', bare.join());
+    const odd = [['--level', '9'], ['--level=9'], ['-level', '3'], ['3']].map((args) => task(['start', 'odd-level', ...args]).status);
+    pass(odd.join() === '1,1,1,1', '[task] a level outside 1 to 4, or typed another way, is refused', odd.join());
+    task(['start', 'no-level']);
+    task(['end', 'no-level', 'passed']);
+    const text = spawnSync('node', [path.join(ROOT, 'tools/report.mjs'), '--dir', T], { cwd: D, encoding: 'utf8' }).stdout;
+    pass(/no-level +passed/.test(text) && !text.includes('undefined'), '[report] a task with no level is listed without one', text.slice(-300));
+    fs.writeFileSync(log, kept);
+
     // a forked session starts with a copy of the one it came from
     fs.writeFileSync(path.join(T, 's2.jsonl'), [JSON.stringify({ type: 'custom-title', customTitle: 'the fork' }), main].join('\n'));
     const two = spawnSync('node', [path.join(ROOT, 'tools/report.mjs'), '--dir', T, '--json'], { cwd: D, encoding: 'utf8' });
@@ -879,7 +908,7 @@ pass(once, 'the same rule is not injected twice in the same session');
   };
   try {
     execFileSync('git', ['init', '-q', D]);
-    write('tools/harness.config.json', JSON.stringify({ tests: { runner: { format: 'junit-xml', command: './build' } } }));
+    write('tools/harness.config.json', JSON.stringify({ tests: { runner: { format: 'junit-xml', command: './build', reports: ['**/target/surefire-reports', '**/target/failsafe-reports'] } } }));
     write(
       'build.mjs',
       "import fs from 'node:fs';\nimport path from 'node:path';\nconst p = JSON.parse(fs.readFileSync('plan.json', 'utf8'));\n" +
@@ -913,70 +942,212 @@ pass(once, 'the same rule is not injected twice in the same session');
 
     build({ [unit]: '<testsuite name="a.ATest"><testcase name="adds" classname="a.ATest"/>' });
     pass(gate().status === 2, '[junit] a report cut short is not green');
+
+    write('.claude/worktrees/other/.git', 'gitdir: elsewhere\n');
+    build({ ...green, ['.claude/worktrees/other/' + unit]: suite('a.ATest', bad('a.ATest', 'theirs')) });
+    const nested = gate();
+    pass(nested.status === 0, '[junit] the reports of a nested worktree are not read', nested.stderr);
   } finally {
     fs.rmSync(D, { recursive: true, force: true });
   }
 }
 
 /**
- * The dependency guard on a `pom.xml`: Maven adds by editing the manifest, not by a command.
+ * The stack modules: each hook asks the ones in `tools/stacks/`. A made-up stack proves the
+ * mechanism without naming a language; each real pack is tested beside its source in the harness.
  */
 {
-  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-pom-'));
-  const dep = (g, a, v = '1') => `<dependency><groupId>${g}</groupId><artifactId>${a}</artifactId><version>${v}</version></dependency>`;
-  const pom = (deps, extra = '') => `<project>\r\n<groupId>com.acme</groupId>\r\n<artifactId>billing</artifactId>\r\n${extra}<dependencies>\r\n${deps}\r\n</dependencies>\r\n</project>\r\n`;
-  const file = path.join(D, 'pom.xml');
-  const run = (tool_name, tool_input) => {
-    const r = spawnSync('node', [path.join(ROOT, 'tools/hook-guard-deps.mjs')], {
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-stack-'));
+  const session = `hooktest-stack-${process.pid}`;
+  const stateOf = path.join(os.tmpdir(), `claude-verify-${session}.json`);
+  const write = (rel, text) => {
+    fs.mkdirSync(path.dirname(path.join(D, rel)), { recursive: true });
+    fs.writeFileSync(path.join(D, rel), text);
+  };
+  const hook = (script, tool_name, tool_input) =>
+    spawnSync('node', [path.join(ROOT, 'tools', script)], {
       cwd: D,
-      input: JSON.stringify({ cwd: D, tool_name, tool_input: { file_path: file, ...tool_input } }),
+      input: JSON.stringify({ cwd: D, session_id: session, tool_name, tool_input }),
       encoding: 'utf8',
       env: { ...process.env, HARNESS_NO_NETWORK: '1' },
     });
-    return r.stdout ? JSON.parse(r.stdout).hookSpecificOutput : { permissionDecision: 'pass', permissionDecisionReason: '' };
+  const counted = (command) => {
+    fs.rmSync(stateOf, { force: true });
+    hook('hook-after-tool.mjs', 'Bash', { command });
+    return fs.existsSync(stateOf) && Boolean(JSON.parse(fs.readFileSync(stateOf, 'utf8')).lastTestRun);
   };
   try {
     execFileSync('git', ['init', '-q', D]);
-    fs.writeFileSync(file, pom(dep('org.a', 'one')));
-    console.log('  NOTICE  the pom.xml cases run in a scratch repository, without the network.');
-    const added = run('Edit', { old_string: '</artifactId><version>1</version></dependency>\n', new_string: `</artifactId><version>1</version></dependency>\n${dep('org.b', 'two')}\n` });
-    pass(added.permissionDecision === 'ask' && /org\.b:two/.test(added.permissionDecisionReason) && !/org\.a:one/.test(added.permissionDecisionReason), '[ask] a dependency added to a CRLF pom.xml, and only it', added.permissionDecisionReason);
-    const rewritten = run('Write', { content: pom(dep('org.a', 'one') + '<dependency>\n  <artifactId>three</artifactId>\n  <groupId>org.c</groupId>\n</dependency>') });
-    pass(/org\.c:three/.test(rewritten.permissionDecisionReason), '[ask] the whole file rewritten with one more', rewritten.permissionDecisionReason);
-    const plugin = run('MultiEdit', { edits: [{ old_string: '</dependencies>', new_string: '</dependencies><build><plugins><plugin><artifactId>maven-x-plugin</artifactId><configuration><annotationProcessorPaths><path><groupId>org.d</groupId><artifactId>proc</artifactId></path></annotationProcessorPaths></configuration></plugin></plugins></build>' }] });
-    pass(/org\.apache\.maven\.plugins:maven-x-plugin/.test(plugin.permissionDecisionReason) && /org\.d:proc/.test(plugin.permissionDecisionReason), '[ask] a plugin and an annotation processor', plugin.permissionDecisionReason);
-    for (const [why, tool, input] of [
-      ['a version bump', 'Edit', { old_string: '<version>1</version>', new_string: '<version>2</version>' }],
-      ['a commented-out dependency', 'Write', { content: pom(dep('org.a', 'one') + `<!-- ${dep('org.z', 'no')} -->`) }],
-      ['a module of the same build', 'Write', { content: pom(dep('org.a', 'one') + dep('${project.groupId}', 'core')) }],
-      ['an exclusion', 'Write', { content: pom(dep('org.a', 'one').replace('</dependency>', '<exclusions><exclusion><groupId>x</groupId><artifactId>y</artifactId></exclusion></exclusions></dependency>')) }],
-    ]) pass(run(tool, input).permissionDecision === 'pass', `[pass] ${why}`);
-    pass(run('Write', { file_path: path.join(D, 'notes.xml'), content: pom(dep('org.b', 'two')) }).permissionDecision === 'pass', '[pass] another XML file');
+    write('tools/harness.config.json', JSON.stringify({ tests: { filePatterns: ['**/*.zz'] } }));
+    write('deps.zz', 'one\n');
+    write('a.zz', 'CASE x\nCASE y\n');
+    const add = () => hook('hook-guard-deps.mjs', 'Edit', { file_path: path.join(D, 'deps.zz'), old_string: 'one\n', new_string: 'one\ntwo\n' }).stdout;
+    const drop = () => hook('hook-guard-tests.mjs', 'Edit', { file_path: path.join(D, 'a.zz'), old_string: 'CASE y\n', new_string: '' }).stdout;
+    console.log('  NOTICE  the stack-module cases run in a scratch repository.');
+    pass(!counted('zz check') && !add() && !drop(), '[asleep] with no stack installed the made-up language is unknown');
+
+    write(
+      'tools/stacks/zz.mjs',
+      `export default {
+        testCommands: ['^zz check'], testRunners: ['zz'], skipsTests: (tool, words) => words.includes('--none'),
+        weakening: { case: [/^CASE /gm] },
+        manifests: [{ file: /^deps\\.zz$/, ecosystem: 'zz', read: (t) => ({ names: new Set(t.split('\\n').filter(Boolean)) }) }],
+      };\n`,
+    );
+    pass(counted('zz check') && !counted('zz check --none') && !counted('zz build'), '[stack] its test command counts, unless it skips the tests');
+    pass(/"ask"/.test(add()) && /two: not verified/.test(add()), '[stack] its manifest is watched, by name', add());
+    pass(/test cases go down/.test(drop()), '[stack] its test cases are counted', drop());
+
+    write('tools/stacks/broken.mjs', 'export default {');
+    const said = hook('hook-guard-tests.mjs', 'Edit', { file_path: path.join(D, 'a.zz'), old_string: 'CASE y\n', new_string: '' });
+    pass(said.status === 0 && /broken\.mjs did not load/.test(said.stderr) && /"ask"/.test(said.stdout), '[stack] a broken module is said out loud and the others still work', said.stderr);
+  } finally {
+    fs.rmSync(D, { recursive: true, force: true });
+    fs.rmSync(stateOf, { force: true });
+  }
+}
+
+/**
+ * With no stack pack, an edit to a manifest is still asked about, by the lines it adds.
+ */
+{
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-manifest-'));
+  const write = (file, content) =>
+    spawnSync('node', [path.join(ROOT, 'tools/hook-guard-deps.mjs')], {
+      cwd: D,
+      input: JSON.stringify({ cwd: D, tool_name: 'Write', tool_input: { file_path: path.join(D, file), content } }),
+      encoding: 'utf8',
+    }).stdout;
+  try {
+    execFileSync('git', ['init', '-q', D]);
+    fs.writeFileSync(path.join(D, 'go.mod'), 'module x\nrequire (\n  a.io/b v1\n)\n');
+    console.log('  NOTICE  the manifest cases run in a scratch repository with no stack installed.');
+    const added = write('go.mod', 'module x\nrequire (\n  a.io/b v1\n  c.io/d v2\n)\n');
+    pass(/"ask"/.test(added) && /c\.io\/d v2/.test(added) && !/a\.io/.test(added), '[ask] a line added to a manifest is shown', added);
+    for (const file of ['Cargo.toml', 'composer.json', 'Gemfile', 'pubspec.yaml', 'src/App.csproj', 'build.gradle.kts', 'package.json', 'pom.xml'])
+      pass(/"ask"/.test(write(file, 'something 1')), `[ask] ${file}`);
+    pass(!write('go.mod', 'module x\nrequire (\n)\n'), '[pass] removing a line');
+    pass(!write('notes.toml', 'something 1'), '[pass] a file that declares no dependencies');
   } finally {
     fs.rmSync(D, { recursive: true, force: true });
   }
+}
 
-  // what each answer of the registry becomes, with the registry replaced
-  const { lookup } = await import('./hook-guard-deps.mjs');
-  const real = globalThis.fetch;
-  const asked = [];
+/**
+ * Another session's worktree lives inside a docs root (`.claude/worktrees/`). It is another tree,
+ * on another branch: the documentation gate must not judge it.
+ */
+{
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-nested-'));
+  const write = (rel, text) => {
+    fs.mkdirSync(path.dirname(path.join(D, rel)), { recursive: true });
+    fs.writeFileSync(path.join(D, rel), text);
+  };
   try {
-    globalThis.fetch = async (url, { method }) => {
-      asked.push(`${method} ${url}`);
-      if (url.includes('/nope/')) return new Response(null, { status: 404 });
-      if (method === 'HEAD') return new Response(null, { headers: { 'last-modified': 'Mon, 26 Apr 2010 13:06:11 GMT' } });
-      return new Response('<metadata><versions><version>r03</version><version>2.0</version></versions></metadata>');
-    };
-    const found = await lookup('maven', 'com.google.guava:guava');
-    pass(found.exists === true && /2010/.test(found.created) && asked[1] === 'HEAD https://repo1.maven.org/maven2/com/google/guava/guava/r03/guava-r03.pom', '[maven] an artifact is dated by its first version', JSON.stringify(found) + asked.join(' '));
-    pass((await lookup('maven', 'org.x:nope')).exists === false, '[maven] a name Central does not have');
-    pass(/not literal/.test((await lookup('maven', 'org.x:${name}')).unknown || ''), '[maven] a property in the name is not looked up');
+    execFileSync('git', ['init', '-q', D]);
+    write('docs/own.md', '[gone](missing-own.md)\n');
+    write('.claude/worktrees/other/.git', 'gitdir: elsewhere\n');
+    write('.claude/worktrees/other/docs/theirs.md', '[gone](missing-theirs.md)\n');
+    console.log('  NOTICE  the nested-worktree case runs the documentation gate in a scratch repository.');
+    const r = spawnSync('node', [path.join(ROOT, 'tools/docs-check.mjs')], { cwd: D, encoding: 'utf8', timeout: 60000 });
+    const out = r.stdout + r.stderr;
+    pass(/missing-own/.test(out), '[docs] a broken link of this tree is reported', out);
+    pass(!/worktrees\/other/.test(out), '[docs] a nested worktree is not swept', out);
   } finally {
-    globalThis.fetch = real;
+    fs.rmSync(D, { recursive: true, force: true });
   }
+}
 
+{
   const wiring = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude/settings.json'), 'utf8')).hooks;
   pass(wiring.PreToolUse.some((e) => /\bEdit\b/.test(e.matcher) && e.hooks.some((h) => /hook-guard-deps/.test(h.command))), '[wired] the dependency guard watches edits too');
+}
+
+/**
+ * What a document, a file name or two edits at once can do to the tools themselves.
+ */
+{
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'hooks-safety-'));
+  const write = (rel, text) => {
+    fs.mkdirSync(path.dirname(path.join(D, rel)), { recursive: true });
+    fs.writeFileSync(path.join(D, rel), text);
+  };
+  const session = `hooktest-safety-${process.pid}`;
+  try {
+    execFileSync('git', ['init', '-q', D]);
+    console.log('  NOTICE  the tool-safety cases run in a scratch repository.');
+    write('docs/dev/p.sh', '#!/bin/sh\necho ran > RAN\n');
+    fs.chmodSync(path.join(D, 'docs/dev/p.sh'), 0o755);
+    write('big.txt', Array.from({ length: 60000 }, (_, i) => String(i)).join('\n'));
+    const counting = (command) => {
+      write('docs/dev/n.md', `There are **5** files, recounted with \`${command}\`.\n`);
+      return spawnSync('node', [path.join(ROOT, 'tools/docs-check.mjs'), '--only=count-agrees'], { cwd: D, encoding: 'utf8', timeout: 60000 }).stdout;
+    };
+    for (const [command, made] of [
+      ['sort docs/dev/n.md -o WROTE', 'WROTE'],
+      ['find . -maxdepth 0 -fprintf WROTE2 x', 'WROTE2'],
+      ["find . -maxdepth 0 -fpr'intf' WROTE3 x", 'WROTE3'],
+      ['uniq docs/dev/n.md WROTE4', 'WROTE4'],
+      ['sort -S 1k --compress-program=docs/dev/p.sh big.txt', 'RAN'],
+    ]) {
+      counting(command);
+      pass(!fs.existsSync(path.join(D, made)), `[docs] a command in a document does not write or execute: ${command}`);
+    }
+    pass(/1 counts confirmed/.test(counting("grep -c 'There are' docs/dev/n.md")) || /returns \*\*1\*\*/.test(counting("grep -c 'There are' docs/dev/n.md")), '[docs] an ordinary recount command still runs');
+
+    const { shellQuote } = await import('./verify-common.mjs');
+    const name = "src/$(touch INJECTED) it's.ts";
+    const echoed = spawnSync('bash', ['-c', `printf %s ${shellQuote?.(name, 'linux') ?? JSON.stringify(name)}`], { cwd: D, encoding: 'utf8' }).stdout;
+    pass(echoed === name && !fs.existsSync(path.join(D, 'INJECTED')), '[shell] a file name reaches the check as text, whatever it holds', echoed);
+
+    write('tools/harness.config.json', JSON.stringify({ paths: { sourceRoots: ['src'] } }));
+    const names = ['src/p1.ts', 'src/p2.ts', 'src/p3.ts', 'src/p4.ts', 'src/p5.ts', 'src/p6.ts'];
+    let lost = 0;
+    for (let k = 0; k < 4; k++) {
+      const id = `${session}-${k}`;
+      for (const f of names) write(f, String(k));
+      await Promise.all(
+        names.map(
+          (f) =>
+            new Promise((done) => {
+              const c = spawn('node', [path.join(ROOT, 'tools/hook-after-tool.mjs')], { cwd: D });
+              c.on('close', done);
+              c.stdin.end(JSON.stringify({ cwd: D, session_id: id, tool_name: 'Edit', tool_input: { file_path: path.join(D, f) } }));
+            }),
+        ),
+      );
+      const state = path.join(os.tmpdir(), `claude-verify-${id}.json`);
+      if ((JSON.parse(fs.readFileSync(state, 'utf8')).touched || []).length !== names.length) lost++;
+      fs.rmSync(state, { force: true });
+    }
+    pass(lost === 0, '[state] edits made at the same time are all recorded', `lost in ${lost} of 4 rounds`);
+
+    const { lockState } = await import('./verify-common.mjs');
+    const mine = `${session}-owner`;
+    const lockDir = path.join(os.tmpdir(), `claude-verify-${mine}.json.lock`);
+    const first = lockState(mine);
+    first();
+    const next = lockState(mine);
+    first(); // what the exit of the first hook runs, after the next one took the lock
+    pass(fs.existsSync(lockDir), '[state] releasing twice does not free the lock somebody else holds');
+    next();
+
+    // a loaded machine: the hook ahead takes longer than a few seconds
+    const slow = `${session}-slow`;
+    const state = path.join(os.tmpdir(), `claude-verify-${slow}.json`);
+    fs.mkdirSync(`${state}.lock`);
+    const late = spawn('node', [path.join(ROOT, 'tools/hook-after-tool.mjs')], { cwd: D });
+    const finished = new Promise((done) => late.on('close', done));
+    late.stdin.end(JSON.stringify({ cwd: D, session_id: slow, tool_name: 'Edit', tool_input: { file_path: path.join(D, names[0]) } }));
+    await new Promise((done) => setTimeout(done, 7000));
+    const early = fs.existsSync(state);
+    fs.rmdirSync(`${state}.lock`);
+    await finished;
+    pass(!early && fs.existsSync(state), '[state] a hook waits for a slow one instead of writing over it');
+    fs.rmSync(state, { force: true });
+  } finally {
+    fs.rmSync(D, { recursive: true, force: true });
+  }
 }
 
 console.log(`\n${ran} cases, ${failures} failure(s).`);

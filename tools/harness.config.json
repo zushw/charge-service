@@ -76,8 +76,12 @@
     "envSnapshot": "tools/docs-check.env.json"
   },
   "tests": {
-    "filePatterns": ["**/*Test.java", "**/*Tests.java", "**/*IT.java"],
-    "runner": { "format": "junit-xml", "command": "./mvnw -B verify -Dmaven.test.failure.ignore=true" }
+    "filePatterns": ["**/*Test.java", "**/*Tests.java", "**/*IT.java", "**/*Test.kt", "**/*Tests.kt"],
+    "runner": {
+      "format": "junit-xml",
+      "command": "./mvnw -B verify -Dmaven.test.failure.ignore=true",
+      "reports": ["**/target/surefire-reports", "**/target/failsafe-reports"]
+    }
   },
   "architecture": { "style": null, "layers": [] },
   "packageManager": null,

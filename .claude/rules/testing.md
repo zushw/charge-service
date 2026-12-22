@@ -47,7 +47,7 @@ tested.
 - **Mirror the source tree** in a dedicated test root (`tests/` mirroring `src/`, or whatever the
   stack convention is), so that the test of a file is found by path, not by search.
 - **A case name describes the behaviour it pins, in prose**, not the method:
-  `it('counts the stops between, instead of promising this load comes next')`.
+  `it('counts the items left, instead of promising this order ships next')`.
 - **Imports resolve from the project root**, never relatively across the test root boundary: a
   relative import breaks the day a file moves folders.
 - ⚠️ **A test that SWEEPS the disk does not compute paths from its own location.** Use a helper that
@@ -103,8 +103,8 @@ path that needs a real database or network), and that becomes **a note in the re
   `where` with strict equality, plus one case with an empty filter proving that "no filter" means
   *this tenant*.
 - ⚠️ **Before writing the case: "what OTHER rule of this code would reach the same result?"** If
-  there is one, the case isolates nothing. A case about a duplicate-sample lock passed with the lock
-  deleted, because a time-ordering discard rule produced the same final result — it only became
+  there is one, the case isolates nothing. A case about a duplicate-message lock passes with the lock
+  deleted when a time-ordering discard rule produces the same final result — it only becomes
   proof when the scenario was built so that **only** the rule under test could act.
 - ⚠️ **A cache-degradation test exercises the DIVERGENCE between the cache and the source**, not the
   mere absence of the cache. The question when writing it: *"what does the source NOT keep that the

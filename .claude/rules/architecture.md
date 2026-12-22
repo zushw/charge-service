@@ -24,7 +24,7 @@ centre. Everything else in this file follows from that one sentence.
 |---|---|---|
 | **domain** | the rules of the business as plain types and functions: what a thing is, what makes it valid, what it may do | **nothing** — no framework, no database, no HTTP, not even a date library if the rule does not need one |
 | **application** | the use cases: one operation of the system, start to finish, expressed as a sequence of domain calls and **port** calls | domain, and its own ports |
-| **ports** | the *interfaces* the application needs the world to satisfy — "something that stores a trip", "something that sends a message" — named for what the application wants, never for the technology | domain |
+| **ports** | the *interfaces* the application needs the world to satisfy — "something that stores an order", "something that sends a message" — named for what the application wants, never for the technology | domain |
 | **adapters** | the implementations: the database repository, the HTTP controller, the queue consumer, the mail client. Each one satisfies a port, or drives the application | domain, application, ports |
 | **infrastructure** | wiring and configuration: the composition root that builds the adapters and hands them to the application, environment reading, the framework's bootstrap | anything |
 
@@ -36,14 +36,14 @@ What must not collapse is the direction.
 **Ask what would have to change if you swapped the technology.** If the answer is "this file", it is
 an adapter. If the answer is "nothing", it is domain or application.
 
-- A rule that a trip cannot start before it is paid → **domain**. True whatever the database is.
-- "Book a trip: check it is payable, reserve it, tell the customer" → **application**. The telling
+- A rule that an order cannot ship before it is paid → **domain**. True whatever the database is.
+- "Place an order: check it is payable, reserve the stock, tell the customer" → **application**. The telling
   is a port call, not an email.
 - The class that builds the SQL, or the one that calls the mail provider → **adapters**.
-- The interface `TripRepository` with `save` and `findById` → **ports**, named after the need.
+- The interface `OrderRepository` with `save` and `findById` → **ports**, named after the need.
 
-⚠️ **A port named after its adapter is a port that leaked.** `PostgresTripRepository` as the
-*interface* means the application now knows there is a Postgres; the interface is `TripRepository`
+⚠️ **A port named after its adapter is a port that leaked.** `PostgresOrderRepository` as the
+*interface* means the application now knows there is a Postgres; the interface is `OrderRepository`
 and the adapter is the one carrying the technology's name.
 
 ## What is checked, and what is not
