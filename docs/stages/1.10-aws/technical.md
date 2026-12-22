@@ -16,7 +16,7 @@ not to host it: nothing is applied.
 | 3 | Terraform: image registry and the machine's permissions | done | see the log |
 | 4 | the containers the machine runs, tried on this computer | done | see the log |
 | 5 | Terraform: the machine and what it does when it starts | done | see the log |
-| 6 | CI checks the Terraform | pending | — |
+| 6 | CI checks the Terraform | done | see the log |
 | 7 | instructions and the cost table | pending | — |
 | 8 | decision record and documents | pending | — |
 | 9 | audit | pending | — |
