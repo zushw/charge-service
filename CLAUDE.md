@@ -51,8 +51,8 @@ Java 21, Spring Boot 4, Maven (wrapper), PostgreSQL 17, Flyway. Modules: `servic
 | unit tests | `./mvnw test` | `*Test` classes, no Docker |
 | full suite | `./mvnw verify` | adds the `*IT` classes; **needs Docker running** |
 | suite gate by name | `node tools/test-baseline.mjs` | runs `verify` and compares failures with `test-baseline.json` |
-| local database | `docker compose up -d postgres` | port 5433, throwaway credentials |
-| run | `./mvnw -pl service spring-boot:run -Dspring-boot.run.profiles=local` | without the profile, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` are required |
+| local database | `docker compose up -d postgres` | port 5435, throwaway credentials |
+| run | `./mvnw -q -DskipTests package && java -jar service/target/charge-service.jar --spring.profiles.active=local` | provider first (`README.md`); without the profile, the variables of `.env.example` are required |
 | migration | new file in `service/src/main/resources/db/migration` | an applied migration is never edited |
 | documentation gate | `node tools/docs-check.mjs` | plain Node |
 | hooks test | `node tools/hooks-test.mjs` | plain Node |
