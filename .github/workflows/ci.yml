@@ -39,6 +39,5 @@ jobs:
       - run: terraform validate
       # The AWS provider is simulated by the tests: no account and no credential.
       - run: terraform test
-      # An inbound rule written as its own resource would not show in the test of the security group.
-      - name: No inbound rule outside the security group
-        run: '! grep -rnE "aws_vpc_security_group_ingress_rule|aws_security_group_rule" --include="*.tf" .'
+      # Inbound rules and permissions of their own, the published port and the start scripts.
+      - run: sh check.sh
