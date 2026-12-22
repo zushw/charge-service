@@ -1,5 +1,5 @@
 ---
-last_verified_commit: fdd404b
+last_verified_commit: 7411340
 ---
 
 # Architecture
@@ -66,6 +66,7 @@ The last line rests on the provider: without that promise on its side, this serv
 - Once the provider is taken as down (the failures until then spend attempts), no more are spent:
   the message stays where it is. After one hour it is parked.
 - An operator lists the parked charges and replays them.
+- While the database is away, a caller is told to try again (503 with `Retry-After`).
 - Every 5 minutes, a charge with no final status, not parked, not waiting to be sent and untouched
   for 30 minutes is announced again.
 

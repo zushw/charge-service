@@ -1,10 +1,10 @@
 ---
-last_verified_commit: 4963ec1
+last_verified_commit: 7411340
 ---
 
 # Getting started, and breaking it on purpose
 
-From a clone to each failure the service exists to survive. Every block below was run on 2026-12-21.
+From a clone to each failure the service exists to survive. The blocks of scenarios 1 to 6 were run on 2026-12-21.
 
 Needs JDK 21 (`java -version`), Docker and `curl`, in a POSIX shell (Git Bash on Windows), at the
 root of the repository. Use three terminals.
@@ -149,8 +149,8 @@ together the circuit opens first, and they wait as in scenario 5.
 ## 7. The alerts
 
 With `docker compose --profile observability up -d`, <http://localhost:9090/alerts> lists the seven
-alerts and which are firing: stop the fake provider during a scenario and `ProviderDown` turns on
-about 3 minutes later. Nothing is sent anywhere. Their tests, without waiting:
+alerts and which are firing: `ProviderDown` asks for the provider to have been taken as down for 2
+minutes. Nothing is sent anywhere. Their tests, without waiting (in Git Bash, put `MSYS_NO_PATHCONV=1` before the command):
 
 ```bash
 docker run --rm -v "$PWD/observability:/rules:ro" -w /rules --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml

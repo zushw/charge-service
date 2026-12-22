@@ -22,12 +22,12 @@ this Stage merges, each of those is closed and has a proof.
 | 9 | the load run on the cluster, and its results | done | see the log |
 | 10 | the project instructions give a command and a port that work | done | see the log |
 | 11 | README, test strategy, pending decisions, overview, test baseline | done | see the log |
-| — | audit | pending | — |
-| — | documentation closing | pending | — |
+| — | audit | done | [`audit.md`](audit.md) |
+| — | documentation closing | done | see the log |
 
 **Decisions closed after approval:** —
-**`[deviation]` / `[finding]` accumulated:** none yet.
-**Waiting on the human:** nothing (plan approved on 2026-12-21).
+**`[deviation]` / `[finding]` accumulated:** in Post-execution, below.
+**Waiting on the human:** approval to push; reading `docs/overview.md` before it leaves `draft`.
 
 ## Problem
 
@@ -129,4 +129,17 @@ limit, getting started), the diagrams only if a box changes.
 - Task 9 needs the cluster: about 30 minutes of the machine, no other heavy work beside it.
 
 ## Post-execution
+
+- `[deviation]` A seventh alert, Kafka unreadable, which the plan did not list: without it Kafka away
+  with little traffic lit nothing (found by the clean-context review).
+- `[deviation]` Three rules were born here: BR-CHG-8 (503 while the database is away), BR-OBS-3 (the
+  numbers never show an old value) and BR-OBS-4 (the alerts).
+- `[finding]` `OperatorApiIT.takesTheOldestThousandAndLeavesTheRestForTheNextCall` failed once in this
+  Stage and passed on the two runs after. It stamps charges with the machine's clock, so a clock set
+  back during the test would explain it (inference). Treat: give the youngest an explicit later time.
+- `[finding]` `deploy/check-run.sh` compares totals, not charge by charge. Treat: the fake provider
+  would have to list its payments.
+- `[finding]` PostgreSQL, Kafka and the load generator run without the restrictions of the service.
+- `[finding]` The title of commit f656e45 says "the containers"; it holds for the service and the
+  fake provider only.
 

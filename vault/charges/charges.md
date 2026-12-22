@@ -1,6 +1,6 @@
 ---
 tags: [area]
-last_verified_commit: 62691ec
+last_verified_commit: 7411340
 ---
 
 # Charges
@@ -39,6 +39,9 @@ open during the call. A failure is logged.
 
 ## When it fails
 
+- Database away: the request is answered 503 with `Retry-After`, after 3 s at most waiting for a
+  connection (`DatabaseAway`, `ProblemHandler`, `ApiKeyFilter`); any other surprise is a 500 with no
+  detail, both as `application/problem+json`.
 - Alone: `RetryConfiguration` moves the message to `charge.created-retry-0` to `-5`, one per wait
   (`charge.retry.waits`); then `charge.created-dlt`, where `giveUp` writes `parked_charge`. An
   unreadable message goes there at once.

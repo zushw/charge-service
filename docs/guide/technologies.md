@@ -1,5 +1,5 @@
 ---
-last_verified_commit: fdd404b
+last_verified_commit: 7411340
 ---
 
 # Technologies
@@ -75,7 +75,8 @@ routes: <http://localhost:8080/swagger-ui.html>, under the `local` profile only.
 [Diagram](../diagrams/08-observability.svg).
 
 - **Logs**: one JSON object per line.
-- **Micrometer** counts and times inside the code; **Prometheus** reads the numbers every 15 s.
+- **Micrometer** counts and times inside the code; **Prometheus** reads the numbers every 15 s
+  and lights an alert when one of seven conditions holds.
 - **OpenTelemetry** follows one request across its steps (a *trace* made of *spans*). The trace id is
   saved in the outbox row, so the later send joins the same trace. **Tempo** stores traces.
 - **Grafana** draws one dashboard. **Actuator** answers the health questions.
