@@ -3,7 +3,9 @@ package io.github.zushw.charge.adapter.persistence;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongSupplier;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,8 @@ class DatabaseNumbersTest {
         }
         return pending;
     };
-    private final DatabaseNumbers numbers = new DatabaseNumbers(meters, countPending, () -> 2);
+    private final AtomicLong nanos = new AtomicLong();
+    private final DatabaseNumbers numbers = new DatabaseNumbers(meters, countPending, () -> 2, nanos::get);
 
     @Test
     void readingANumberNeverAsksTheDatabase() {
@@ -48,6 +51,17 @@ class DatabaseNumbersTest {
         pending = 9;
         numbers.refresh();
         assertThat(value("charge.outbox.pending")).isEqualTo(9);
+    }
+
+    @Test
+    void stopsShowingANumberThatHasNotBeenReadForAMinute() {
+        numbers.refresh();
+
+        nanos.addAndGet(Duration.ofSeconds(59).toNanos());
+        assertThat(value("charge.outbox.pending")).isEqualTo(7);
+
+        nanos.addAndGet(Duration.ofSeconds(2).toNanos());
+        assertThat(value("charge.outbox.pending")).isNaN();
     }
 
     @Test
