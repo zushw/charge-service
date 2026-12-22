@@ -10,8 +10,8 @@
 
 ## In flight
 
-Stage 1.10, the deploy to AWS written in Terraform and never applied, on branch `feat/aws`: being
-understood and planned; nothing of it is built.
+Stage 1.10, the deploy to AWS written in Terraform and never applied, on branch `feat/aws`: plan approved,
+being built. Its plan: [`../stages/1.10-aws/technical.md`](../stages/1.10-aws/technical.md).
 
 Merged into develop on 2026-12-22 (144dd73): Stage 1.11, failures are visible and the central claim is
 measured on the provider (zushw/charge-service#10). Its audit: [`audit.md`](../stages/1.11-hardening/audit.md).
