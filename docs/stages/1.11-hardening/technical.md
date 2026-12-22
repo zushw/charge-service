@@ -19,8 +19,8 @@ this Stage merges, each of those is closed and has a proof.
 | 6 | the fake provider says what it was asked and what it took | done | see the log |
 | 7 | the cluster run loses answers and compares the provider with the database | done | see the log |
 | 8 | containers and the KEDA manifest are pinned and restricted | done | see the log |
-| 9 | the load run on the cluster, and its results | pending | — |
-| 10 | the project instructions give a command and a port that work | pending | — |
+| 9 | the load run on the cluster, and its results | done | see the log |
+| 10 | the project instructions give a command and a port that work | done | see the log |
 | 11 | README, test strategy, pending decisions, overview, test baseline | pending | — |
 | — | audit | pending | — |
 | — | documentation closing | pending | — |
