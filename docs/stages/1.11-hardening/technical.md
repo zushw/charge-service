@@ -12,7 +12,7 @@ this Stage merges, each of those is closed and has a proof.
 | # | Task | Status | Commit |
 |---|---|---|---|
 | 1 | this plan, the roadmap and the state board | done | see the log |
-| 2 | the numbers page answers without waiting for the database | pending | — |
+| 2 | the numbers page answers without waiting for the database | done | see the log |
 | 3 | database down answers 503 in seconds; every error is problem+json | pending | — |
 | 4 | the service says, per partition, where its group has read to | pending | — |
 | 5 | alert rules, their test, and the CI step that runs it | pending | — |
