@@ -1,4 +1,4 @@
-# promtool test rules alerts.test.yml   (the command is in docs/guide/getting-started.md and in CI)
+# promtool test rules alerts.test.yml   (the full command is in README.md and in .github/workflows/ci.yml)
 rule_files:
   - alerts.yml
 
@@ -15,7 +15,9 @@ tests:
       # Messages wait, but the group keeps reading.
       - { series: 'charge_queue_waiting{instance="a", partition="0"}', values: '5x60' }
       - { series: 'charge_queue_read{instance="a", partition="0"}', values: '0+1x60' }
+      - { series: 'charge_queue_unreadable{instance="a"}', values: '0x60' }
     alert_rule_test:
+      - { eval_time: 12m, alertname: KafkaUnreadable, exp_alerts: [] }
       - { eval_time: 12m, alertname: ChargeServiceDown, exp_alerts: [] }
       - { eval_time: 12m, alertname: ProviderDown, exp_alerts: [] }
       - { eval_time: 12m, alertname: ChargesParked, exp_alerts: [] }
@@ -69,3 +71,30 @@ tests:
       - { series: 'charge_queue_read{instance="a", partition="1"}', values: '40x60' }
     alert_rule_test:
       - { eval_time: 10m, alertname: PartitionNotRead, exp_alerts: [] }
+
+  # A provider that stays away: the circuit reads closed for a moment every time it tries again.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_provider_down{instance="a"}', values: '1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0' }
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: ProviderDown
+        exp_alerts: [{ exp_annotations: { summary: "The payment provider is taken as down" } }]
+
+  # One pause of the circuit, over in half a minute, is not worth anybody's look.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_provider_down{instance="a"}', values: '0x8 1 1 0x40' }
+    alert_rule_test:
+      - { eval_time: 4m, alertname: ProviderDown, exp_alerts: [] }
+      - { eval_time: 6m, alertname: ProviderDown, exp_alerts: [] }
+
+  # Kafka away with little traffic: few events wait, and no queue number can be read.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_outbox_pending{instance="a"}', values: '40x60' }
+      - { series: 'charge_queue_unreadable{instance="a"}', values: '1x60' }
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: KafkaUnreadable
+        exp_alerts: [{ exp_annotations: { summary: "The service cannot read the queue from Kafka" } }]

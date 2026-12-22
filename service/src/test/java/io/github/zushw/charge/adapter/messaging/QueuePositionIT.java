@@ -50,7 +50,7 @@ class QueuePositionIT {
     }
 
     @Test
-    void showsNoNumberWhileKafkaCannotBeAsked() throws Exception {
+    void showsNoNumberWhenTheTopicCannotBeRead() throws Exception {
         try (var admin = Admin.create(BROKER);
                 var position = new QueuePosition(meters, BROKER, group, topic)) {
             admin.createTopics(List.of(new NewTopic(topic, 1, (short) 1))).all().get();
@@ -62,6 +62,21 @@ class QueuePositionIT {
 
             assertThat(value("charge.queue.waiting", 0)).isNaN();
             assertThat(value("charge.queue.read", 0)).isNaN();
+        }
+    }
+
+    @Test
+    void saysThatKafkaCannotBeReadEvenWhenItNeverCould() {
+        var away = Map.<String, Object>of("bootstrap.servers", "localhost:1", "request.timeout.ms", 1000,
+                "default.api.timeout.ms", 1500);
+
+        try (var position = new QueuePosition(meters, away, group, topic)) {
+            position.refresh();
+
+            assertThat(meters.get("charge.queue.unreadable").gauge().value()).isEqualTo(1);
+        }
+        try (var position = new QueuePosition(new SimpleMeterRegistry(), BROKER, group, KafkaEventSender.TOPIC)) {
+            position.refresh();
         }
     }
 

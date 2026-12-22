@@ -8,8 +8,10 @@ groups:
         for: 1m
         annotations:
           summary: Prometheus cannot read the service
+      # The circuit reads closed for a few seconds every time it tries the provider again, so the last
+      # minute is looked at: one such reading would otherwise start the two minutes over.
       - alert: ProviderDown
-        expr: max(charge_provider_down) == 1
+        expr: max(max_over_time(charge_provider_down[1m])) == 1
         for: 2m
         annotations:
           summary: The payment provider is taken as down
@@ -29,6 +31,12 @@ groups:
         for: 1m
         annotations:
           summary: The service cannot read its database
+      # With Kafka away and little traffic, too few events wait to be noticed otherwise.
+      - alert: KafkaUnreadable
+        expr: max(charge_queue_unreadable) == 1
+        for: 5m
+        annotations:
+          summary: The service cannot read the queue from Kafka
       # Messages past the group's position and the position still for 5 minutes. Not while the provider is
       # down or just was: the service then holds messages where they are on purpose.
       - alert: PartitionNotRead

@@ -17,7 +17,8 @@ import org.slf4j.LoggerFactory;
  * For each partition of a topic, how far the group has read it and how many messages are past that.
  * Asked of the broker, not of the consumers: a consumer that dropped a partition it still owns knows
  * nothing about it, which is how messages once waited unread with nothing saying so. A number that
- * could not be read shows as NaN.
+ * could not be read shows as NaN, and {@code charge.queue.unreadable} is 1 while the last try failed,
+ * which covers a broker that was away from the start and so left no partition to show.
  */
 class QueuePosition implements AutoCloseable {
 
@@ -29,12 +30,14 @@ class QueuePosition implements AutoCloseable {
     private final String topic;
     private final Map<Integer, Position> partitions = new ConcurrentHashMap<>();
     private Admin admin;
+    private volatile int unreadable;
 
     QueuePosition(MeterRegistry meters, Map<String, Object> broker, String group, String topic) {
         this.meters = meters;
         this.broker = broker;
         this.group = group;
         this.topic = topic;
+        Gauge.builder("charge.queue.unreadable", this, position -> position.unreadable).register(meters);
     }
 
     synchronized void refresh() {
@@ -59,10 +62,12 @@ class QueuePosition implements AutoCloseable {
                 position.read = read;
                 position.waiting = Math.max(0, ends.get(partition).offset() - read);
             }
+            unreadable = 0;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (ExecutionException | RuntimeException e) {
             LOG.debug("the position in {} could not be read", topic, e);
+            unreadable = 1;
             partitions.values().forEach(position -> {
                 position.read = Double.NaN;
                 position.waiting = Double.NaN;
