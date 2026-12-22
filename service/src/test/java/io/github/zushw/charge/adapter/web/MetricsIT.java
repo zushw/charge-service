@@ -127,6 +127,19 @@ class MetricsIT {
     }
 
     @Test
+    void doesNotCountAParkingThatWroteNothing() {
+        double total = count("charge.parked.total", null);
+        var client = TestClients.create(jdbc, UUID.randomUUID().toString());
+        var id = service.create(client, "key-" + UUID.randomUUID(), Money.of("5.00", "BRL"), null).id();
+        charges.markProcessing(id);
+        charges.finish(id, ChargeStatus.SUCCEEDED, "p-1", null);
+
+        parked.park(id, "late", Instant.now());
+
+        assertThat(count("charge.parked.total", null) - total).isZero();
+    }
+
+    @Test
     void showsHowManyEventsWaitToBeSent() {
         // Other test classes share this database and some leave events that were never sent.
         jdbc.sql("delete from outbox").update();

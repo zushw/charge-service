@@ -25,14 +25,16 @@ class JdbcParkedCharges implements ParkedCharges {
 
     @Override
     public void park(UUID chargeId, String reason, Instant at) {
-        jdbc.sql("""
+        boolean written = jdbc.sql("""
                 insert into parked_charge (charge_id, reason, parked_at)
                 select id, ?, ? from charge where id = ? and status in ('PENDING', 'PROCESSING')
                 on conflict (charge_id) do update set reason = excluded.reason, parked_at = excluded.parked_at""")
                 .params(reason.length() > MAX_REASON ? reason.substring(0, MAX_REASON) : reason,
                         at.atOffset(ZoneOffset.UTC), chargeId)
-                .update();
-        meters.counter("charge.parked.total").increment();
+                .update() == 1;
+        if (written) {
+            meters.counter("charge.parked.total").increment();
+        }
     }
 
     @Override

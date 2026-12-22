@@ -17,7 +17,7 @@ What the service says about itself, and how to look at it. Decision: ADR 1.6.000
 | `charge.provider.duration` | time of the calls that were tried, with a histogram | `GuardedPaymentProvider` |
 | `charge.provider.down` | 1 while the provider is taken as down | `GuardedPaymentProvider` |
 | `charge.parked` | parked and not final now | `DatabaseNumbers` |
-| `charge.parked.total` | parked since the start | `JdbcParkedCharges` |
+| `charge.parked.total` | parked since the start | `JdbcParkedCharges.park`, only when it wrote a row |
 | `charge.outbox.pending` | events written and not yet sent | `DatabaseNumbers` |
 | `charge.queue.read{partition}`, `charge.queue.waiting{partition}` | how far the group has read each partition of `charge.created`, and how many messages are past that | `QueuePosition`, every 15 s |
 | `charge.queue.unreadable` | 1 while the last try to ask Kafka failed | `QueuePosition` |
