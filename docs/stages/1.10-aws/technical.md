@@ -12,7 +12,7 @@ not to host it: nothing is applied.
 | # | Task | Status | Commit |
 |---|---|---|---|
 | 1 | plan, roadmap row, state board | done | see the log |
-| 2 | Terraform: base, network and closed firewall | pending | — |
+| 2 | Terraform: base, network and closed firewall | done | see the log |
 | 3 | Terraform: image registry and the machine's permissions | pending | — |
 | 4 | the containers the machine runs, tried on this computer | pending | — |
 | 5 | Terraform: the machine and what it does when it starts | pending | — |
