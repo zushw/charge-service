@@ -29,8 +29,10 @@ Technical conventions take precedence over anything said here and live in `CLAUD
 4. **Plan** — tier, locked decisions, out of scope, acceptance criteria, audit pre-flight, atomic
    tasks, docs to touch, risks. **Wait for approval.** Skill `stage-plan`.
 5. **Execute task by task** — clean tree → strict scope → the case goes red, then the code → gates
-   → diff → **commit of this task**. Stop and ask on an expensively reversible gap.
-6. **Audit** — 20 items in writing → **clean-context pass over the diff** → round 2 closes both
+   → diff → **commit of this task**. Stop and ask on an expensively reversible gap. A Stage
+   heavy in reading and output goes to one subagent, and its commits are shown before the push: skill
+   `task-routing`.
+6. **Audit** — criteria and risks in writing → **clean-context pass over the diff, where it applies** → round 2 closes both
    lists. Skill `phase-4-audit`. **The audit runs once per Stage:** a finding discovered after it
    becomes an issue, not a new round.
 7. **Close the documentation** by interrogating the plan section by section, each question answered
