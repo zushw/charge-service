@@ -78,4 +78,25 @@ class JdbcOutbox implements Outbox {
                 .params(error.length() > MAX_ERROR ? error.substring(0, MAX_ERROR) : error, eventId)
                 .update();
     }
+
+    @Override
+    public int archivePublished(Instant sentBefore, int limit) {
+        // One statement: an event is in one table or in the other, also if this process dies.
+        return jdbc.sql("""
+                with moved as (
+                    delete from outbox where seq in (
+                        select seq from outbox
+                        where published_at < ?
+                        order by published_at
+                        limit ?
+                        for update skip locked)
+                    returning seq, event_id, charge_id, payload, created_at, published_at, attempts,
+                              last_error, traceparent)
+                insert into outbox_archive (seq, event_id, charge_id, payload, created_at, published_at,
+                                            attempts, last_error, traceparent)
+                select seq, event_id, charge_id, payload, created_at, published_at, attempts,
+                       last_error, traceparent from moved""")
+                .params(sentBefore.atOffset(ZoneOffset.UTC), limit)
+                .update();
+    }
 }

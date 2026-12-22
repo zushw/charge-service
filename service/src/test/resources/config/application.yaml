@@ -17,5 +17,7 @@ charge:
     waits: 500ms,500ms,500ms,500ms,500ms,500ms
   outbox:
     schedule: false
+  archive:
+    schedule: false
   stuck:
     schedule: false

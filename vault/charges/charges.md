@@ -30,6 +30,10 @@ topic (3 partitions) before its first send, also when Kafka was away at start. `
 again every 30 seconds, and `ProducerIdentityGuard` takes a new producer when Kafka refuses the epoch
 of the one in use.
 
+Every 10 s `ArchiveSentEvents` moves up to 1000 events sent more than 7 days ago (`charge.archive`) to
+`outbox_archive`, in one statement. The routine shares the one scheduler thread, so it does one batch a
+round. Whatever asks for every event of a charge has to look in both tables, as `load/check.sql` does.
+
 ## Processing
 
 `PROCESSING_THREADS` threads (3, one for each partition) read each topic of the chain, set in `application.yaml` and `RetryConfiguration`; with one the service fell behind at 50 requests a second (`docs/load/results.md`). `ChargeCreatedListener` hands each message to `ProcessCharge`, which leaves a final charge alone,

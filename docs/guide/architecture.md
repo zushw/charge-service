@@ -79,7 +79,9 @@ The topics have 3 partitions, so a fourth consumer would sit idle.
 ## Data
 
 [Diagram](../diagrams/06-data-model.svg). `api_client` holds the callers and the hash of each key.
-`charge` holds the charge and its status. `outbox` holds the events to publish and those published.
+`charge` holds the charge and its status. `outbox` holds the events to publish and those
+published in the last 7 days; every 10 s the older ones move to `outbox_archive`, which nothing reads to
+send, so the table the service works on stays small.
 `parked_charge` holds what was given up on. Money is `numeric(19,4)` here and `BigDecimal` in Java.
 
 ## Limits, stated
@@ -90,3 +92,4 @@ The topics have 3 partitions, so a fourth consumer would sit idle.
 - Parked charges keep the status `PROCESSING`: whether money was taken is unknown until replayed.
 - Nothing is deployed; the cluster is local, and the AWS description in `deploy/aws` was never
   applied.
+- The archive of events is never emptied.

@@ -12,6 +12,7 @@ class InMemoryOutbox implements Outbox {
     final List<ChargeCreated> added = new ArrayList<>();
     final Map<UUID, Instant> published = new LinkedHashMap<>();
     final Map<UUID, String> failed = new LinkedHashMap<>();
+    final List<UUID> archived = new ArrayList<>();
 
     @Override
     public void add(ChargeCreated event) {
@@ -35,5 +36,17 @@ class InMemoryOutbox implements Outbox {
     @Override
     public void markFailed(UUID eventId, String error) {
         failed.put(eventId, error);
+    }
+
+    @Override
+    public int archivePublished(Instant sentBefore, int limit) {
+        var old = published.entrySet().stream()
+                .filter(e -> e.getValue().isBefore(sentBefore))
+                .map(Map.Entry::getKey)
+                .limit(limit)
+                .toList();
+        archived.addAll(old);
+        old.forEach(published::remove);
+        return old.size();
     }
 }

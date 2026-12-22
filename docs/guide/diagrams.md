@@ -24,7 +24,7 @@ Edit the source, run the command, commit both. The images use straight strokes.
 ![PENDING, PROCESSING, SUCCEEDED, FAILED](../diagrams/05-charge-states.svg)
 
 ## Tables
-![The four tables](../diagrams/06-data-model.svg)
+![The five tables](../diagrams/06-data-model.svg)
 
 ## Local cluster
 ![What runs on k3d and what sets the number of copies](../diagrams/07-cluster.svg)
