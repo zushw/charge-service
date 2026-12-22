@@ -121,6 +121,9 @@ public final class FakeProvider implements AutoCloseable {
         requests.merge(request.code(), 1, Integer::sum);
         var fault = nextFault();
         if (fault == Fault.ERROR) {
+            if (payments.containsKey(request.code())) {
+                askedAgain.incrementAndGet();
+            }
             answer(exchange, 503, null);
             return;
         }

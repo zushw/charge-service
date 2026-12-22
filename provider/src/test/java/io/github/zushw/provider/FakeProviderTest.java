@@ -71,6 +71,11 @@ class FakeProviderTest {
         post(PAYMENT);
 
         assertThat(totals()).isEqualTo("{\"approved\":2,\"declined\":1,\"askedAgain\":1}");
+
+        // Down or not, being asked for a recorded payment again is a repeat.
+        provider.failNext(Fault.ERROR);
+        post(PAYMENT);
+        assertThat(totals()).isEqualTo("{\"approved\":2,\"declined\":1,\"askedAgain\":2}");
     }
 
     private String totals() throws Exception {
