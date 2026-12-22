@@ -95,7 +95,7 @@ export function readTranscript(file) {
       const id = msg.id || o.requestId || o.uuid;
       const seen = byId.get(id);
       if (msg.usage && (!seen || (msg.usage.output_tokens || 0) > (seen.usage.output_tokens || 0)))
-        byId.set(id, { id, model: msg.model || 'unknown', usage: msg.usage });
+        byId.set(id, { id, model: msg.model || 'unknown', usage: msg.usage, at: seen?.at ?? Date.parse(o.timestamp) });
       for (const b of Array.isArray(msg.content) ? msg.content : []) if (b.type === 'tool_use') toolById[b.id] = labelOf(b);
     }
     if (o.type === 'user' && Array.isArray(msg?.content)) {

@@ -73,7 +73,8 @@ repeating it at every task is yours.
   for that text to go there. The message says what became true and how it was verified.
 - **Show the diff before committing**, and do not commit on your own initiative while the human is
   in the session. What the rule forbids is the opposite: reaching the end with three tasks done and
-  no commit.
+  no commit. A Stage carried out by the `stage-runner` subagent is the exception: it commits each
+  task, and the human is shown the whole Stage before any push (skill `task-routing`).
 - If another session edits the same file, check the result on `HEAD` and **not** in the tree: the
   gates run on the tree and what is delivered is `HEAD`. `git show HEAD:<file> | grep -c '<the
   inserted line>'` has to match the number of insertions.

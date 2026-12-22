@@ -1,7 +1,7 @@
 ---
 name: final-report
 effort: low
-description: Writes the final report of a Stage in the fixed format of the house — what was done with a hash per task, the labelled deviations, the 20-item audit, the gates with pasted evidence, the docs touched, and the explicit request for approval to push. Use ALWAYS as the last output of work that changed behaviour, after the audit and the documentation closing, and also when the human asks "summarise what changed", "report", "what is ready", or asks what is missing before merging.
+description: Writes the final report of a Stage in the fixed format of the house — what was done with a hash per task, the labelled deviations, the audit, the gates with pasted evidence, the docs touched, and the explicit request for approval to push. Use ALWAYS as the last output of work that changed behaviour, after the audit and the documentation closing, and also when the human asks "summarise what changed", "report", "what is ready", or asks what is missing before merging.
 ---
 
 # Phase 5 — Final report
@@ -23,7 +23,8 @@ branch deploys, merging is deploying.
 ## <Stage title> — report
 
 ### 1. What was done
-- Tasks executed, **with the hash of each commit**.
+- Tasks executed, **with the hash of each commit**. In a delegated Stage (skill `task-routing`), also
+  the files of each commit, the command that opens it, and who read its code.
 - Files touched, by layer.
 - Design decisions taken, and why.
 
@@ -35,22 +36,15 @@ branch deploys, merging is deploying.
 
 ### 3. Audit
 
-**1. Happy path** — one row per acceptance criterion:
+One row per acceptance criterion:
 
 | Criterion | How it was exercised | Test that pins it |
 |---|---|---|
 
-2. Edge cases? <… / "impossible today because …">
-3. States and failures? · 4. Isolation boundary? · 5. Authorization? · 6. Throttle on the public surface?
-7. Contracts (DTO, API docs, exposed headers)? · 8. Money and time zones?
-9. Persistence — atomicity, effect after commit, query in a loop? · 10. Rolling deploy?
-11. Personal data in logs and errors (message **and** timing)? · 12. Module boot?
-13. Consistent with the repository? · 14. Regression — **names** vs. baseline? · 15. Hygiene?
-16. Mutation — inversion, tautology, a test that passes by finding nothing? · 17. Migration?
-18. Asynchronous? · 19. Secrets? · 20. Business rule touched — status, Test column, new rule?
+**Risks the change touches:** <each one, with what was checked and how; "none beyond the criteria" when so>
 
-**Clean-context pass:** <which mechanism, what it raised, what became a fix and what became a
-`[finding]`>
+**Clean-context pass:** <what ran, what it raised, what became a fix and what became a `[finding]` —
+or why the change did not call for it>
 
 ### 4. Gates (with evidence)
 - [ ] type check — <output + exit code>

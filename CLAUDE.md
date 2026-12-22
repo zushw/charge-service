@@ -70,10 +70,15 @@ This machine: run one heavy build at a time; Docker is capped at 4 GB.
 | 1 · Questions | material forks, grouped, with a recommendation | which and in what order: skill `interview-in-rounds` · how to word: skill `explain-to-the-human` |
 | 2 · Plan | tier, acceptance criteria, pre-flight, atomic tasks, docs to touch | skill `stage-plan` |
 | 3 · Execution | strict scope, one commit per task, labelled deviations | `.claude/rules/git-and-delivery.md` |
-| 4 · Audit | 20 items in writing + clean-context pass + disposition | skill `phase-4-audit` |
+| 3 · Who writes the code | a Stage heavy in reading and output goes whole to one subagent, the rest stays in the conversation | skill `task-routing` |
+| 4 · Audit | criteria and risks in writing + clean-context pass where it applies + disposition | skill `phase-4-audit` |
 | 4.5 · Docs close the Stage | interrogate the plan section by section, answer with a command | skill `docs-close-the-stage` |
 | 4.5 · Card in another repo | a contract that forces the consuming apps to change | skill `cross-service-impact` |
 | 5 · Report | the format, and the request for approval to push | skill `final-report` |
+
+**The human asks for one `stage-runner` subagent for each Stage that meets the conditions of the
+`task-routing` skill**, without asking again each time. Some agent tools call a subagent only when
+asked; delete this sentence to be asked each time.
 
 **Every phase with a gate starts by reading the lessons of its phase in
 `docs/dev/lessons-learned.md` and ends by writing there if something escaped.** A lesson is only

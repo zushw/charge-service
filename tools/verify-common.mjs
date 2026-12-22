@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 /** The root comes from git, not from `cwd` — resolve before reading the disk. */
 export function repoRoot(cwd = process.cwd()) {
@@ -59,10 +60,7 @@ export function verification(cfg) {
     afterEdit: Array.isArray(v.afterEdit) ? v.afterEdit : [],
     testCommandPattern:
       v.testCommandPattern ||
-      '\\b(jest|vitest|mocha|pytest|phpunit|rspec|go test|cargo test|node --test|dotnet test|(npm|yarn|pnpm|bun)( run)? test' +
-        // Maven: a phase that runs the tests, never a plugin's goal such as `spotless:check`
-        '|mvnw?( [^ ]+)* ((surefire:)?test|(failsafe:)?integration-test|verify|package|install|deploy)(?![^ ])' +
-        '|gradlew?( [^ ]+)* ([\\w.-]*:)*(test|check|build)(?![^ ]))\\b',
+      '\\b(jest|vitest|mocha|pytest|phpunit|rspec|go test|cargo test|node --test|dotnet test|(npm|yarn|pnpm|bun)( run)? test)\\b',
     // programs, beyond the built-in ones, whose run counts as running the tests
     testRunners: Array.isArray(v.testRunners) ? v.testRunners : [],
     guardTests: v.guardTests !== false,
@@ -80,6 +78,30 @@ export function verification(cfg) {
       commands: Array.isArray(v.stop?.commands) ? v.stop.commands : [],
     },
   };
+}
+
+/**
+ * The stack modules the project installed, one per `tools/stacks/*.mjs` — what a language adds
+ * to the hooks. `stacks/<name>/README.md` in the harness says what each exports. A module that
+ * fails to load is said out loud: its checks are off, and silence would read as on.
+ */
+export async function loadStacks(root) {
+  const dir = path.join(root, 'tools/stacks');
+  let files = [];
+  try {
+    files = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs')).sort();
+  } catch {
+    return [];
+  }
+  const stacks = [];
+  for (const f of files) {
+    try {
+      stacks.push((await import(pathToFileURL(path.join(dir, f)).href)).default ?? {});
+    } catch (e) {
+      process.stderr.write(`harness: tools/stacks/${f} did not load, so its checks are off — ${e.message}\n`);
+    }
+  }
+  return stacks;
 }
 
 /** `src/**\/*.ts` → RegExp. Only what config globs use. */
@@ -146,6 +168,50 @@ export function saveState(session, state) {
   } catch {
     /* losing the state costs one extra block at the end; not a reason to fail */
   }
+}
+
+/** One argument for the shell that runs a configured check: a file name is text, never a command. */
+export function shellQuote(value, platform = process.platform) {
+  // cmd.exe expands nothing inside double quotes but `%VAR%`, and a Windows name cannot hold a quote
+  if (platform === 'win32') return `"${value}"`;
+  return `'${String(value).replaceAll("'", "'\\''")}'`;
+}
+
+/**
+ * Takes the session's state file for one hook at a time, and returns the release. Tool calls made
+ * together run their hooks together, and each rewrites the whole file: without this, one of two
+ * edits is forgotten. A lock left behind is broken after fifteen seconds, and a hook that cannot get it
+ * in thirty goes on without it — never a reason to block.
+ */
+export function lockState(session) {
+  const dir = `${stateFile(session)}.lock`;
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    try {
+      fs.mkdirSync(dir);
+      let held = true;
+      const release = () => {
+        if (!held) return;
+        held = false;
+        try {
+          fs.rmdirSync(dir);
+        } catch {
+          /* already released, or broken as stale */
+        }
+      };
+      process.on('exit', release);
+      return release;
+    } catch {
+      try {
+        if (Date.now() - fs.statSync(dir).mtimeMs > 15000) fs.rmdirSync(dir);
+      } catch {
+        /* released between the two calls */
+      }
+      Atomics.wait(pause, 0, 0, 15);
+    }
+  }
+  return () => {};
 }
 
 /** Every file that differs from `base`, committed or not, and which of them git does not track. */

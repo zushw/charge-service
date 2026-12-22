@@ -36,12 +36,15 @@ import {
   classify,
   ensureBaseline,
   loadConfig,
+  loadStacks,
   loadState,
+  lockState,
   matchesAny,
   readStdin,
   relPath,
   repoRoot,
   saveState,
+  shellQuote,
   snapshot,
   tail,
   verification,
@@ -53,19 +56,16 @@ const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 
 /** Programs that run tests. A viewer, an editor or a linter naming a test file is not one. */
 const RUNNERS = new Set(
-  'jest vitest mocha pytest phpunit rspec go cargo node dotnet npm pnpm yarn bun deno make mvn mvnw gradle gradlew composer php mix swift flutter tox nox'.split(' '),
+  'jest vitest mocha pytest phpunit rspec go cargo node dotnet npm pnpm yarn bun deno make mvn gradle gradlew composer php mix swift flutter tox nox'.split(' '),
 );
 /** Programs that only launch the next word. */
 const LAUNCHERS = /^(npx|bunx|py|python(3(\.\d+)?)?|bundle|poetry|uv|pipenv)$/;
-
-/** Flags with which a Maven build skips the tests, or passes whether or not they do. */
-const SKIPPED = /^-D(skipTests|maven\.test\.skip|maven\.test\.failure\.ignore|testFailureIgnore)(=true)?$/;
 
 /**
  * Whether some command of this line runs the tests, with its failure able to fail the line. With
  * `last`, only the final command counts: in `test && push` the failure may be the push's.
  */
-function runsTests(line, pattern, powershell, extra, last = false) {
+function runsTests(line, patterns, powershell, extra, stacks, last = false) {
   const all = commands(line, { powershell });
   return (last ? all.slice(-1) : all).some(({ head, args, sep }) => {
     if (sep === '||') return false;
@@ -76,11 +76,10 @@ function runsTests(line, pattern, powershell, extra, last = false) {
     if (/^(npm|pnpm|yarn|bun)$/.test(tool) && words.some((x) => /^(i|install|add|rm|remove|uninstall)$/.test(x))) return false;
     if (words.some((x) => /^(--check|--version|--help|--listTests|--collect-only|list)$/.test(x))) return false;
     if (tool === 'node' && words.includes('-c')) return false;
-    if (/^mvnw?$/.test(tool) && words.some((x) => SKIPPED.test(x))) return false;
-    if (/^gradlew?$/.test(tool) && words.some((x, i) => /^(-x|--exclude-task)$/.test(words[i - 1]) && /(^|:)(test|check)$/.test(x))) return false;
-    if (/^gradlew?$/.test(tool) && words.some((x) => x === '--dry-run' || x === '-m')) return false;
+    if (stacks.some((x) => x.skipsTests?.(tool, words))) return false;
     // an argument with spaces is a quoted text or an inline script, not a runner's name
-    return pattern.test([tool, ...words.slice(1).filter((x) => !/\s/.test(x))].join(' '));
+    const text = [tool, ...words.slice(1).filter((x) => !/\s/.test(x))].join(' ');
+    return patterns.some((p) => p.test(text));
   });
 }
 
@@ -91,6 +90,7 @@ async function main() {
   const cfg = loadConfig(root);
   const v = verification(cfg);
   const session = input.session_id;
+  const release = lockState(session);
   const state = ensureBaseline(root, session, loadState(session));
   const touched = new Set(state.touched || []);
   const touch = (file) => {
@@ -118,7 +118,10 @@ async function main() {
     // after the files: a command that writes and then tests has tested what it wrote
     const cmd = String(input.tool_input?.command || '');
     const failed = input.hook_event_name === 'PostToolUseFailure';
-    if (cmd && !input.is_interrupt && runsTests(cmd, new RegExp(v.testCommandPattern), input.tool_name === 'PowerShell', v.testRunners, failed)) {
+    const stacks = await loadStacks(root);
+    const patterns = [v.testCommandPattern, ...stacks.flatMap((x) => x.testCommands || [])].map((p) => new RegExp(p));
+    const runners = [...v.testRunners, ...stacks.flatMap((x) => x.testRunners || [])];
+    if (cmd && !input.is_interrupt && runsTests(cmd, patterns, input.tool_name === 'PowerShell', runners, stacks, failed)) {
       if (failed) state.testFailed = { at: Date.now(), command: cmd.slice(0, 200) };
       else {
         state.lastTestRun = Date.now();
@@ -137,11 +140,12 @@ async function main() {
 
   touch(file);
   saveState(session, state);
+  release();
 
   const failures = [];
   for (const check of v.afterEdit) {
     if (!check?.command || !matchesAny(file, check.files || ['**'])) continue;
-    const cmd = check.command.replaceAll('{file}', JSON.stringify(file));
+    const cmd = check.command.replaceAll('{file}', () => shellQuote(file));
     try {
       execSync(cmd, { cwd: root, encoding: 'utf8', timeout: check.timeoutMs || 20000, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (e) {

@@ -17,14 +17,13 @@
  *   format  — "jest-json", "junit-xml", or "none", which declares that the project has no
  *             suite report to compare (this exits 0, saying so). Add a parser below to support
  *             another runner, and say so in the config.
- *   reports — "junit-xml" only: globs of the report folders. The default is Maven's two,
- *             `surefire-reports` and `failsafe-reports` under any `target/`.
+ *   reports — "junit-xml" only: globs of the report files or of the folders holding them.
+ *             Not needed when the command takes `{out}`, the path of one report file.
  *
  * "junit-xml" reads only the files written by THIS run: a report left from an earlier one would
  * turn a build that no longer compiles into a green gate. For the same reason a command that
  * exits non-zero with no failing case in its reports is an error, never a pass. A build that stops
- * at its first failing module hides the ones after it, so tell it to go on
- * (Maven: `-Dmaven.test.failure.ignore=true`).
+ * at its first failing module hides the ones after it, so tell it to go on.
  *
  * Lives in the development-tooling folder on purpose: tooling must not ship in the
  * production image.
@@ -110,17 +109,19 @@ function runJest() {
   return raw;
 }
 
-/** Every file `*.xml` inside a folder that matches one of the configured globs. */
+/** The report files the configured globs name: a file, or every `*.xml` of a folder. */
 function reportFiles() {
-  const globs = (runner.reports || ['**/target/surefire-reports', '**/target/failsafe-reports']).map((g) =>
-    globToRegex(g.replace(/\/$/, '')),
-  );
+  const globs = (runner.reports || []).map((g) => globToRegex(g.replace(/\/$/, '')));
   const files = [];
   const walk = (dir) => {
     for (const e of fs.readdirSync(dir || '.', { withFileTypes: true })) {
-      if (!e.isDirectory() || e.name === '.git' || e.name === 'node_modules') continue;
+      if (e.name === '.git' || e.name === 'node_modules') continue;
       const rel = dir ? `${dir}/${e.name}` : e.name;
-      if (globs.some((g) => g.test(rel))) {
+      if (!e.isDirectory()) {
+        if (globs.some((g) => g.test(rel))) files.push({ folder: dir, file: rel });
+      } else if (fs.existsSync(`${rel}/.git`)) {
+        continue; // a nested worktree or clone: its reports are another tree's
+      } else if (globs.some((g) => g.test(rel))) {
         for (const f of fs.readdirSync(rel)) if (f.endsWith('.xml')) files.push({ folder: rel, file: `${rel}/${f}` });
       } else walk(rel);
     }
@@ -171,13 +172,19 @@ function runJunit() {
   fs.writeFileSync(marker, '');
   const since = fs.statSync(marker).mtimeMs;
   fs.rmSync(marker, { force: true });
-  const res = spawnSync(shellCommand(runner.command), { stdio: ['ignore', 'ignore', 'inherit'], shell: true });
+  const out = runner.command.includes('{out}') ? path.join(os.tmpdir(), `test-baseline-${process.pid}.xml`) : null;
+  if (!out && !runner.reports?.length) {
+    console.error('test-baseline: "junit-xml" needs tests.runner.reports, or a command with {out}.');
+    process.exit(2);
+  }
+  if (out) fs.rmSync(out, { force: true });
+  const res = spawnSync(shellCommand(runner.command).replace('{out}', out), { stdio: ['ignore', 'ignore', 'inherit'], shell: true });
   if (res.error) {
     console.error('could not run the suite:', res.error.message);
     process.exit(2);
   }
   const reports = [];
-  for (const { folder, file } of reportFiles()) {
+  for (const { folder, file } of out ? (fs.existsSync(out) ? [{ folder: '', file: out }] : []) : reportFiles()) {
     if (fs.statSync(file).mtimeMs < since) continue;
     const cases = readReport(file);
     // the module, in a build of several: two of them may have a class of the same name
