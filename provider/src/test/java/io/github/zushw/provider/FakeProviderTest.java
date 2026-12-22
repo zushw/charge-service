@@ -56,6 +56,29 @@ class FakeProviderTest {
     }
 
     @Test
+    void saysHowManyPaymentsItRecordedAndHowOftenItWasAskedToChargeOneOfThemAgain() throws Exception {
+        assertThat(totals()).isEqualTo("{\"approved\":0,\"declined\":0,\"askedAgain\":0}");
+
+        post(PAYMENT);
+        provider.failNext(Fault.DECLINE);
+        post(PAYMENT.replace("c-1", "c-2"));
+        assertThat(totals()).isEqualTo("{\"approved\":1,\"declined\":1,\"askedAgain\":0}");
+
+        // A refusal for being down records nothing, so asking again after it is no repeat.
+        provider.failNext(Fault.ERROR);
+        post(PAYMENT.replace("c-1", "c-3"));
+        post(PAYMENT.replace("c-1", "c-3"));
+        post(PAYMENT);
+
+        assertThat(totals()).isEqualTo("{\"approved\":2,\"declined\":1,\"askedAgain\":1}");
+    }
+
+    private String totals() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + provider.port() + "/payments")).build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString()).body();
+    }
+
+    @Test
     void listensOnThisMachineOnlyUnlessToldOtherwise() {
         assertThat(provider.address().isLoopbackAddress()).isTrue();
     }

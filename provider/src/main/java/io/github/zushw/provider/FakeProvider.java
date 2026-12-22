@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Executors;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -31,6 +32,7 @@ public final class FakeProvider implements AutoCloseable {
     private final AtomicReference<Fault> forced = new AtomicReference<>();
     private final Map<String, Payment> payments = new ConcurrentHashMap<>();
     private final Map<String, Integer> requests = new ConcurrentHashMap<>();
+    private final AtomicInteger askedAgain = new AtomicInteger();
 
     private FakeProvider(HttpServer server, Map<Fault, Double> shares) {
         this.server = server;
@@ -94,6 +96,8 @@ public final class FakeProvider implements AutoCloseable {
             var path = exchange.getRequestURI().getPath();
             if (exchange.getRequestMethod().equals("POST") && path.equals("/payments")) {
                 charge(exchange);
+            } else if (exchange.getRequestMethod().equals("GET") && path.equals("/payments")) {
+                totals(exchange);
             } else if (exchange.getRequestMethod().equals("GET") && path.startsWith("/payments/")) {
                 var payment = payments.get(path.substring("/payments/".length()));
                 answer(exchange, payment == null ? 404 : 200, payment);
@@ -124,6 +128,9 @@ public final class FakeProvider implements AutoCloseable {
         var candidate = new Payment(UUID.randomUUID().toString(), request.code(), request.amount(),
                 request.currency(), declined ? "DECLINED" : "APPROVED", declined ? "insufficient funds" : null);
         var known = payments.putIfAbsent(candidate.code(), candidate);
+        if (known != null) {
+            askedAgain.incrementAndGet();
+        }
         if (fault == Fault.LOST_ANSWER) {
             return; // the exchange is closed with nothing sent
         }
@@ -137,6 +144,16 @@ public final class FakeProvider implements AutoCloseable {
         } else {
             answer(exchange, 409, null);
         }
+    }
+
+    /**
+     * What a load run is checked against: the payments recorded, and how often it was asked to charge
+     * one it already had, which a caller that asks first never does.
+     */
+    private void totals(HttpExchange exchange) throws IOException {
+        long approved = paymentsTaken();
+        long declined = payments.values().stream().filter(p -> p.status().equals("DECLINED")).count();
+        send(exchange, 200, new Totals(approved, declined, askedAgain.get()));
     }
 
     private Fault nextFault() {
@@ -167,13 +184,20 @@ public final class FakeProvider implements AutoCloseable {
             exchange.sendResponseHeaders(status, -1);
             return;
         }
-        var body = JSON.writeValueAsString(payment).getBytes(StandardCharsets.UTF_8);
+        send(exchange, status, payment);
+    }
+
+    private static void send(HttpExchange exchange, int status, Object content) throws IOException {
+        var body = JSON.writeValueAsString(content).getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");
         exchange.sendResponseHeaders(status, body.length);
         exchange.getResponseBody().write(body);
     }
 
     record Request(String code, String amount, String currency) {
+    }
+
+    record Totals(long approved, long declined, long askedAgain) {
     }
 
     record Payment(String paymentId, String code, String amount, String currency, String status, String reason) {
