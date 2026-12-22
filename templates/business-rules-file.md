@@ -21,7 +21,7 @@
      Test types: unit · int · authz · tenant · contract · fitness · worker · conc · jsonb — the
      vocabulary of docs/test-strategy.md.
 
-     Cited case names go in parentheses and quotes: ("counts the stops between"), and the gate
+     Cited case names go in parentheses and quotes: ("counts the items left"), and the gate
      `test-case-exists` requires each to exist in some test file. -->
 
 ---

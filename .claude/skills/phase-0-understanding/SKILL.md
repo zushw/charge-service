@@ -14,20 +14,13 @@ Phase 1 does not begin.
 
 ## 1. The tree, before the first read
 
-Four commands. They cost seconds and answer the one question no amount of code reading answers:
-**what is the work going to be born on?**
-
-```bash
-git status --porcelain      # has to come out empty
-git fetch --prune           # BEFORE the diagnosis
-git status -sb              # the branch, and behind/ahead
-git log --oneline -5
-```
-
-The complete rule is in [`.claude/rules/git-and-delivery.md`](../../rules/git-and-delivery.md),
-which loads on its own. What this phase adds: **the result of the four commands goes into the
-understanding block, in one line** — which branch, whether it is in sync with the remote, and what
-was dirty.
+The question no amount of code reading answers: **what is the work going to be born on?** The
+session-start hook already ran the fetch, the status and the log, and printed them; this phase does
+not run them again. The complete rule is in
+[`.claude/rules/git-and-delivery.md`](../../rules/git-and-delivery.md), which loads on its own.
+What this phase adds: **that result goes into the understanding block, in one line** — which branch,
+whether it is in sync with the remote, and what was dirty. Where no hook printed it, run the four
+commands of that rule.
 
 A dirty or behind tree is a **STOP**, not context. Never `git stash`, never `git checkout --`,
 never sweep it into the first commit. The only silent way out is **declared dirt**.

@@ -116,9 +116,11 @@ roadmap, with disjoint files and a named owner.
 
 ## 4. Driving the execution
 
-For each task, in plan order:
+The skill `task-routing` decides whether this conversation or one `stage-runner` subagent carries out
+the Stage. The subagent follows this section too; what it has to ask, it returns. For each task, in plan order:
 
-1. **Strict scope.** Only the files listed. Needed to touch outside → **STOP** and ask.
+1. **Strict scope.** Only the files listed. Outside them, a small change that is easy to undo is made
+   and recorded as a `[deviation]`; a contract, stored data or anything irreversible → **stop** and ask.
 2. **An implementation gap** (a code decision the plan does not cover):
    **cheaply reversible** → decide, proceed, record the reason in one or two sentences;
    **irreversible or expensive** (contract, persisted format, new dependency, new folder) → **ask
@@ -129,7 +131,8 @@ For each task, in plan order:
    without that sentence is a task not closed.
 4. **Run the task's gates.** A minor failure (import, type, formatting) → fix and continue.
    **A design failure** (the test reveals the plan is wrong) → **STOP** and report with evidence.
-5. **Show the diff before committing**, and commit the task. Rule in
+5. **Show the diff before committing**, and commit the task; the `stage-runner` commits without
+   showing, and the Stage is shown before the push. Rule in
    [`.claude/rules/git-and-delivery.md`](../../rules/git-and-delivery.md).
 6. **Update `## State`** — at the end of the task, not at the end of the Stage.
 7. **Record deviations with a label**, in the post-execution section:

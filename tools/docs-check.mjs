@@ -183,6 +183,9 @@ function lines(f) {
   return read(f).split('\n');
 }
 
+/** A nested worktree or clone carries its own `.git`: it is another tree, on another branch. */
+const isOtherCheckout = (dir) => fs.existsSync(path.join(dir, '.git'));
+
 /** Versioned markdown, by path. `history/` is history: it stays out of almost everything. */
 function markdowns({ includeHistory = false } = {}) {
   const out = [];
@@ -190,7 +193,7 @@ function markdowns({ includeHistory = false } = {}) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name).replace(/\\/g, '/');
       if (e.isDirectory()) {
-        if (e.name === 'node_modules' || e.name === '_generated') continue;
+        if (e.name === 'node_modules' || e.name === '_generated' || isOtherCheckout(p)) continue;
         walk(p);
       } else if (e.name.endsWith('.md')) {
         if (!includeHistory && p.includes(HISTORY)) continue;
@@ -325,7 +328,7 @@ function filesUnder(roots, filter) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name).replace(/\\/g, '/');
       if (e.isDirectory()) {
-        if (e.name !== 'node_modules' && e.name !== '.git') walk(p);
+        if (e.name !== 'node_modules' && e.name !== '.git' && !isOtherCheckout(p)) walk(p);
       } else if (!filter || filter(p)) out.push(p);
     }
   };
@@ -650,11 +653,86 @@ function partsOutsideQuotes(cmd) {
   return quote === null ? parts.map((p) => p.trim()) : null; // unbalanced quotes: do not judge
 }
 
+/**
+ * The options each program may carry. An allowed program is not a read-only one: `sort -o` and
+ * `find -fprintf` write, `sort --compress-program` runs a program, `uniq a b` writes `b`. So the
+ * options are listed too, and whatever is not listed is not run. `flags` take nothing, `valued`
+ * take a value glued to them or as the next word, `words` are whole predicates or long options.
+ */
+const OPTIONS = {
+  grep: { flags: 'crRnivwxEFPohHlLqs', valued: 'efmABC', words: /^--(include|exclude|exclude-dir)=/ },
+  rg: { flags: 'cinlvwxoF', valued: 'egtT', words: /^--(count|files)$|^--(glob|type)=/ },
+  find: { flags: '', valued: '', words: /^-(name|iname|path|ipath|type|maxdepth|mindepth|not|o|a|newer|size|empty|regex|prune|print)$/ },
+  wc: { flags: 'lwcm', valued: '' },
+  sort: { flags: 'unrfVh', valued: 'ktS' },
+  uniq: { flags: 'cdui', valued: '' },
+  head: { flags: '0123456789', valued: 'nc' },
+  tail: { flags: '0123456789', valued: 'nc' },
+  ls: { flags: 'alAhrtSR1d', valued: '' },
+  cat: { flags: 'n', valued: '' },
+  comm: { flags: '123', valued: '' },
+  cut: { flags: 's', valued: 'dfc' },
+  tr: { flags: 'dsc', valued: '' },
+};
+
+/** The words bash would hand the program: quotes removed. Null when it cannot be read for sure. */
+function shellWords(part) {
+  const words = [];
+  let word = null;
+  let quote = null;
+  for (let i = 0; i < part.length; i++) {
+    const c = part[i];
+    if (quote) {
+      if (c === quote) quote = null;
+      else if (c === '\\' && quote === '"') return null;
+      else word += c;
+    } else if (c === "'" || c === '"') {
+      quote = c;
+      word ??= '';
+    } else if (/\s/.test(c)) {
+      if (word !== null) words.push(word);
+      word = null;
+    } else if (c === '\\' || c === '{' || c === '}') return null;
+    else word = (word ?? '') + c;
+  }
+  if (quote) return null;
+  if (word !== null) words.push(word);
+  return words;
+}
+
+function allowedCall(words) {
+  const [program, ...args] = words;
+  if (!READ_ONLY_PROGRAMS.has(program)) return false;
+  const spec = OPTIONS[program];
+  let operands = 0;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (!a.startsWith('-') || a === '-') {
+      operands++;
+      continue;
+    }
+    if (spec.words?.test(a)) continue;
+    if (program === 'find' || a.startsWith('--')) return false;
+    for (let j = 1; j < a.length; j++) {
+      if (spec.valued.includes(a[j])) {
+        if (j === a.length - 1) i++;
+        break;
+      }
+      if (!spec.flags.includes(a[j])) return false;
+    }
+  }
+  // the second file of `uniq` is the one it writes
+  return !(program === 'uniq' && operands > 1);
+}
+
 function safeCommand(cmd) {
   if (DANGER.test(cmd)) return false;
   const parts = partsOutsideQuotes(cmd);
   if (!parts || !parts.length) return false;
-  return parts.every((p) => READ_ONLY_PROGRAMS.has(p.split(/\s+/)[0]));
+  return parts.every((p) => {
+    const words = shellWords(p);
+    return words !== null && words.length > 0 && allowedCall(words);
+  });
 }
 
 function countAgrees() {

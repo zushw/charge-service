@@ -80,8 +80,8 @@ business rules and architecture notes.
 > that throws. A documented status with no producer is a false promise.
 
 And **a decorator whose name suggests a refusal does not count as a guard** until someone opens its
-file: a decorator that opts a route into *accepting* a second kind of token refuses nobody — five
-routes in the origin promised a 401 that never existed. The question that generates the list: *"in
+file: a decorator that opts a route into *accepting* a second kind of token refuses nobody — routes
+documented that way promise a 401 that never exists. The question that generates the list: *"in
 how many ways does a request reach this handler?"*
 
 ⚠️ **When TWO layers can produce the same status with different bodies, the docs describe the one
@@ -135,8 +135,8 @@ An ORM's increment emits `column = column + value`, and in SQL **`NULL + 1000` i
 nullable column, therefore, the first write is **creation**, not increment: it needs
 `COALESCE(column, 0) + value`, or the value never leaves null.
 
-> The origin's case: four distance counters used increment. The sample counter went up — it was
-> `NOT NULL DEFAULT 0` — and the distances stayed empty for ever. **Types, lint and the whole suite
+> The shape of the failure: several counters use increment; the one declared `NOT NULL DEFAULT 0` goes
+> up, and the nullable ones stay empty for ever. **Types, lint and the whole suite
 > were green**, and the repository double added from zero, which is what the column does only
 > **after** someone writes to it. What caught it was observed proof against the real database.
 
@@ -282,7 +282,7 @@ case existed to pin left **7 of 7** green. The shape that fails is the double st
 about the **record of contact**, not about the absence of an exception.
 
 **The second:** before writing the case, ask *"what OTHER rule of this code would reach this same
-result?"*. A case asserting that a repeated sample is processed once passed with the duplicate lock
+result?"*. A case asserting that a repeated message is processed once passes with the duplicate lock
 **deleted**, because the time-ordering discard rule produced the same final result. The case was not
 wrong — it simply isolated nothing. It only became proof when the scenario was built so that
 **only** the rule under test could produce that outcome.

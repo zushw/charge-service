@@ -32,7 +32,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadConfig, matchesAny, readStdin, relPath, repoRoot, verification } from './verify-common.mjs';
+import { loadConfig, loadStacks, matchesAny, readStdin, relPath, repoRoot, verification } from './verify-common.mjs';
 import { logEvent } from './run-log.mjs';
 
 const SKIP = [
@@ -94,12 +94,16 @@ async function main() {
   if (!pair) return;
   const [before, after] = pair;
 
+  const stacks = await loadStacks(root);
+  const extended = (core, kind) => [...core, ...stacks.flatMap((s) => s.weakening?.[kind] || [])];
+  const [skips, asserts, cases] = [extended(SKIP, 'skip'), extended(ASSERT, 'assert'), extended(CASE, 'case')];
+
   const drops = [];
-  const sb = count(before, SKIP), sa = count(after, SKIP);
+  const sb = count(before, skips), sa = count(after, skips);
   if (sa > sb) drops.push(`a skip or focus marker appears (${sb} → ${sa})`);
-  const ab = count(before, ASSERT), aa = count(after, ASSERT);
+  const ab = count(before, asserts), aa = count(after, asserts);
   if (aa < ab) drops.push(`assertions go down (${ab} → ${aa})`);
-  const cb = count(before, CASE), ca = count(after, CASE);
+  const cb = count(before, cases), ca = count(after, cases);
   if (ca < cb) drops.push(`test cases go down (${cb} → ${ca})`);
   if (!drops.length) return;
   logEvent(root, cfg, { session: input.session_id, gate: 'test-weakening', outcome: 'ask' });

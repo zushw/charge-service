@@ -10,9 +10,8 @@ paths:
 # A claim written in code is proven the same way a claim written in a document is
 
 Loads when the session touches source, because that is the only moment this applies — and with no
-stack pack installed it is otherwise **the only rule that does**. Three rules load every session
-and two load on `.claude/` and on test files; before this one, an agent editing a service had no
-scoped rule at all.
+stack pack installed it shares that moment only with [`architecture.md`](architecture.md), which is
+silent unless the project declared layers.
 
 The doctrine is the one in [`material-forks.md`](material-forks.md): a source is checkable or the
 claim does not enter. What follows is that doctrine where the claim happens to be a comment.

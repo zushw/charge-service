@@ -16,6 +16,9 @@
  *   counted as free.
  * - **Gates:** `.harness/runs.jsonl`, written by the hooks (`run-log.mjs`). Sessions older than the
  *   log have no gate numbers.
+ * - **Tasks:** `task.mjs` events in the same log. A task's cost is the calls of its session made between
+ *   its start and its end, subagents included; with two open at once, the later one takes the call.
+ *   Passed or failed is what the caller declared.
  * - **Rework:** git. A `fix` commit that touches a file another commit changed in the 14 days before.
  *
  * ## What is not measured, said out loud
@@ -67,7 +70,7 @@ function activeMinutes(times) {
 }
 
 /** A forked session starts with a copy of the one it came from: `counted` keeps each reply once. */
-function session(dir, s, counted, allTimes) {
+function session(dir, s, counted, allTimes, priced) {
   const out = { id: s.id, title: null, start: null, calls: 0, costUSD: 0, unpriced: [], copied: 0, roles: {}, toolCalls: 0, toolErrors: 0 };
   const times = [];
   const parts = [{ file: s.file, type: 'main' }, ...subagentFiles(dir, s.id)];
@@ -84,6 +87,7 @@ function session(dir, s, counted, allTimes) {
       }
       counted.add(call.id);
       const usd = cost(call);
+      priced.push({ session: s.id, at: call.at, usd: usd || 0, type: part.type });
       const used = Object.values(call.usage).some((v) => typeof v === 'number' && v > 0);
       if (usd === null && used && !out.unpriced.includes(call.model)) out.unpriced.push(call.model);
       const role = (out.roles[part.type] ||= { calls: 0, costUSD: 0, models: [] });
@@ -120,11 +124,47 @@ function rework(root) {
   return out;
 }
 
+/** One entry per task id and session, its attempts added up. */
+function tasks(events, calls) {
+  const spans = [];
+  const open = new Map();
+  for (const e of events) {
+    if (e.gate !== 'task') continue;
+    const key = `${e.session}/${e.ids?.[0]}`;
+    if (e.outcome === 'start') {
+      const span = { key, session: e.session, id: e.ids?.[0], level: e.ids?.[1], from: Date.parse(e.at), to: Infinity, result: 'open', costUSD: 0, agents: new Set() };
+      spans.push(span);
+      open.set(key, span);
+    } else if (open.has(key)) {
+      Object.assign(open.get(key), { to: Date.parse(e.at), result: e.outcome });
+      open.delete(key);
+    }
+  }
+  for (const call of calls) {
+    const inside = spans.filter((s) => s.session === call.session && call.at >= s.from && call.at <= s.to);
+    if (!inside.length) continue;
+    const span = inside.sort((a, b) => b.from - a.from)[0];
+    span.costUSD += call.usd;
+    if (call.type !== 'main') span.agents.add(call.type);
+  }
+  const byKey = new Map();
+  for (const s of spans) {
+    const t = byKey.get(s.key) || { id: s.id, session: s.session, attempts: 0, costUSD: 0, agents: [] };
+    byKey.set(s.key, Object.assign(t, { level: s.level, result: s.result, attempts: t.attempts + 1, costUSD: t.costUSD + s.costUSD, agents: [...new Set([...t.agents, ...s.agents])] }));
+  }
+  const list = [...byKey.values()];
+  const count = (result) => list.filter((t) => t.result === result).length;
+  const passed = count('passed');
+  const spent = list.filter((t) => t.result !== 'open').reduce((n, t) => n + t.costUSD, 0);
+  return { list, passed, failed: count('failed'), open: count('open'), costPerPassedUSD: passed ? spent / passed : null };
+}
+
 function gates(events) {
   const stop = { passedFirst: 0, blocked: 0, fixed: 0, left: 0 };
   const names = { passed: 'passedFirst', block: 'blocked', fixed: 'fixed', left: 'left' };
   const other = {};
   for (const e of events) {
+    if (e.gate === 'task') continue;
     if (e.gate === 'stop') {
       if (names[e.outcome]) stop[names[e.outcome]]++;
     } else {
@@ -144,17 +184,18 @@ if (!fs.existsSync(dir)) {
 const only = opt('--session', null);
 const counted = new Set();
 const allTimes = [];
+const priced = [];
 // oldest file first, so what a fork copied stays with the session it came from
 const sessions = listSessions(dir, { only, last: Number(opt('--last', 5)) })
   .sort((a, b) => a.born - b.born)
-  .map((s) => session(dir, s, counted, allTimes));
+  .map((s) => session(dir, s, counted, allTimes, priced));
 allTimes.sort((a, b) => a - b);
 const total = { costUSD: sessions.reduce((n, s) => n + s.costUSD, 0), activeMinutes: activeMinutes(allTimes) };
 const ids = new Set(sessions.map((s) => s.id));
 // a push refused by git has no session: it belongs to the repository
 const events = readEvents(root).filter((e) => !e.session || ids.has(e.session));
 const { stop, other } = gates(events);
-const result = { prices: { asOf: PRICES.asOf, source: PRICES.source }, sessions, total, stop, gates: other, rework: rework(root) };
+const result = { prices: { asOf: PRICES.asOf, source: PRICES.source }, sessions, total, stop, gates: other, tasks: tasks(events, priced), rework: rework(root) };
 
 if (args.includes('--json')) {
   console.log(JSON.stringify(result, null, 2));
@@ -181,6 +222,11 @@ if (args.includes('--json')) {
   );
   for (const [name, o] of Object.entries(other))
     console.log(`  ${name}: ${Object.entries(o).map(([k, n]) => `${n} ${k}`).join(' · ')}`);
+  const k = result.tasks;
+  if (k.list.length) {
+    console.log(`  tasks: ${k.passed} passed · ${k.failed} failed · ${k.open} still open${k.passed ? ` · ${usd(k.costPerPassedUSD)} per passed task` : ''}`);
+    for (const t of k.list) console.log(`    ${t.id.padEnd(40)} ${(t.level ? `level ${t.level}` : '').padEnd(7)}  ${t.result.padEnd(6)} ${usd(t.costUSD).padStart(11)}  ${t.attempts} attempt(s)${t.agents.length ? `  with ${t.agents.join(', ')}` : ''}`);
+  } else console.log('  tasks: none marked (tools/task.mjs)');
   const r = result.rework;
   if (r) console.log(`  rework (git, 90 days): ${r.fixes} fix commits in ${r.commits}, ${r.fixesOfRecentWork} of them on files changed in the ${r.days} days before`);
   console.log('  not measured: whether the result was right, and what was corrected by hand.');

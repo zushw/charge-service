@@ -197,12 +197,12 @@ It is the worst moment to let it through, because the whole Stage will be built 
 
 | Question | How to answer |
 |---|---|
-| Does each file, symbol or mechanism cited **do what the sentence says it does**? | **open the file.** A design once said a per-account ceiling would come from a resolver fixed in another slice — and that resolver only resolves an account when a session exists, which a login route never has |
+| Does each file, symbol or mechanism cited **do what the sentence says it does**? | **open the file.** A design may rest on a helper that only works with a session, on a route that never has one |
 | Does some rule say "Stage N resolves this" without Stage N's scope mentioning it? | **reverse search:** `git grep -n "Stage N" -- docs/ vault/` and check each hit |
 | Does the design presuppose a piece that **does not exist** and not say it must be built? | list the cited pieces and mark each as existing or to build |
 | Does the design say the Stage **closes a rule**? | verify **from the rule's side**: which code executes it today, and does the Stage reach that code? |
 | Am I **correcting** a design? | the correction passes through the **same gate** as the claim it knocks down. A correction has reintroduced the flaw it was fixing |
-| Does the rule cite a **test file** as evidence? | open it and check its **reach**, not its name. A rule once listed six routes citing a test that imports **one** controller — four were out of its reach |
+| Does the rule cite a **test file** as evidence? | open it and check its **reach**, not its name: a test that imports one module proves nothing about the others the rule lists |
 
 ---
 
@@ -316,7 +316,8 @@ propagating is the same error with a different subject.**
 ## What to load
 
 The Stage's plan, **every file that names the Stage** — the search is step zero and comes before any
-other question —, the diff against the base, and the vault note of the area, opened and not cited.
+other question —, the diff against the base (in a delegated Stage, its `--stat` and the parts the commands
+above print), and the vault note of the area, opened and not cited.
 
 **Do NOT load:** the files under `history/`. They are record, they do not enter the interrogation,
 and the checker lets them sleep on purpose.
