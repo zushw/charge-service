@@ -3,6 +3,7 @@ package io.github.zushw.charge.adapter.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,6 +17,7 @@ import io.github.zushw.charge.Containers;
 import io.github.zushw.charge.TestClients;
 import io.github.zushw.charge.application.ApiClients;
 import io.github.zushw.charge.application.Charges;
+import io.github.zushw.charge.application.Outbox;
 import io.github.zushw.charge.application.ParkedCharges;
 import io.github.zushw.charge.application.Transactions;
 import java.sql.SQLException;
@@ -27,6 +29,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,6 +37,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionSystemException;
 
 /** What a caller is told when the database cannot be reached, and when something else breaks. */
 @SpringBootTest(properties = "charge.outbox.schedule=false")
@@ -63,6 +67,9 @@ class DatabaseAwayIT {
 
     @MockitoSpyBean
     Transactions transactions;
+
+    @MockitoSpyBean
+    Outbox outbox;
 
     private String key;
 
@@ -95,6 +102,26 @@ class DatabaseAwayIT {
         tryAgain(mvc.perform(get("/v1/operator/parked").header("Authorization", OPERATOR)));
     }
 
+    /** A real loss, not a chosen exception: the server ends the session in the middle of the writing. */
+    @Test
+    void saysToTryAgainWhenTheConnectionDiesInTheMiddleOfACreation() throws Exception {
+        doAnswer(call -> jdbc.sql("select pg_terminate_backend(pg_backend_pid())").query(Boolean.class).single())
+                .when(outbox).add(any());
+
+        tryAgain(mvc.perform(post("/v1/charges").header("Authorization", "Bearer " + key)
+                .header("Idempotency-Key", "lost-midway").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"amount\": \"10.00\", \"currency\": \"BRL\"}")));
+    }
+
+    @Test
+    void saysToTryAgainWhenACommitFailsOrAQueryTimesOut() throws Exception {
+        doThrow(new TransactionSystemException("JDBC commit failed")).when(parked).list(anyInt());
+        tryAgain(mvc.perform(get("/v1/operator/parked").header("Authorization", OPERATOR)));
+
+        doThrow(new QueryTimeoutException("too slow")).when(parked).list(anyInt());
+        tryAgain(mvc.perform(get("/v1/operator/parked").header("Authorization", OPERATOR)));
+    }
+
     @Test
     void answersAnUnexpectedErrorInTheSameFormatWithoutSayingWhat() throws Exception {
         doThrow(new IllegalStateException("secret internal detail")).when(charges).findById(any(), any());
@@ -110,6 +137,7 @@ class DatabaseAwayIT {
     @Test
     void waitsAFewSecondsAtMostForAConnection() {
         assertThat(((HikariDataSource) dataSource).getConnectionTimeout()).isEqualTo(3000);
+        assertThat(((HikariDataSource) dataSource).getValidationTimeout()).isLessThan(3000);
     }
 
     private static CannotGetJdbcConnectionException away() {

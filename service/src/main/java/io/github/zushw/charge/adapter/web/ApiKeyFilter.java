@@ -110,7 +110,12 @@ class ApiKeyFilter extends OncePerRequestFilter {
     private static void refuseUnchecked(HttpServletResponse response, DataAccessException failure)
             throws IOException {
         boolean away = DatabaseAway.is(failure);
-        LOG.warn("a key could not be checked", failure);
+        if (away) {
+            // One line: during an outage every request passes here.
+            LOG.warn("a key could not be checked, the database is away: {}", failure.getMessage());
+        } else {
+            LOG.error("a key could not be checked", failure);
+        }
         response.setStatus(away ? HttpServletResponse.SC_SERVICE_UNAVAILABLE
                 : HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         if (away) {
