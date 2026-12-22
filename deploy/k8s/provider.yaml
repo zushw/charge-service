@@ -33,6 +33,12 @@ spec:
           image: fake-provider:dev
           ports:
             - containerPort: 8081
+          # Held to it by the cluster, not only by the image's USER.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
           env:
             - { name: PROVIDER_ERROR_SHARE, value: "0.05" }
             - { name: PROVIDER_SLOW_SHARE, value: "0.05" }

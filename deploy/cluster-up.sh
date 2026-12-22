@@ -35,8 +35,13 @@ for image in charge-service:dev fake-provider:dev postgres:17-alpine apache/kafk
 done
 
 # KEDA before the manifests: scaling.yaml is one of its resources, and its admission webhook has to be
-# answering when that is applied. The manifest is 782,690 bytes, from the release page of version 2.21.2.
-kubectl apply --server-side -f https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml >/dev/null
+# answering when that is applied. The manifest is 782,690 bytes, from the release page of version 2.21.2,
+# and is applied only if it is the one whose SHA-256 GitHub shows for that release file.
+keda=$(mktemp)
+curl -fsSL -o "$keda" https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml
+echo "92f869dfbc7f028cdde5f976dc6d3851d746783c47c2f8f68d8ff689f97c89e0  $keda" | sha256sum -c - >/dev/null
+kubectl apply --server-side -f "$keda" >/dev/null
+rm -f "$keda"
 for workload in keda-operator keda-metrics-apiserver keda-admission; do
     kubectl -n keda rollout status "deployment/$workload" --timeout=300s
 done

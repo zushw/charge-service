@@ -44,9 +44,9 @@ file, select it once: `kubectl config use-context k3d-charge`.
 ## The images
 
 `deploy/docker/` has one Dockerfile for the service and one for the fake provider. Both start from
-`eclipse-temurin:21-jre` (Docker Hub; 115,552,798 bytes as stored, 462 MB as `docker images` shows
+`eclipse-temurin:21-jre`, pinned by digest (Docker Hub; 115,552,798 bytes as stored, 462 MB as `docker images` shows
 it), the same Temurin 21 that CI builds with, copy one jar and run it as the fixed user `10001`, never
-root. The service image has no profile and no key: everything comes in as environment variables.
+root; on the cluster the manifests also refuse root and drop every Linux capability. The service image has no profile and no key: everything comes in as environment variables.
 
 ```bash
 ./mvnw -DskipTests package
@@ -68,7 +68,9 @@ k3d cluster create charge --servers 1 --agents 0 --no-lb \
   --image rancher/k3s:v1.36.8-k3s1 \
   --k3s-arg "--disable=traefik@server:0" --k3s-arg "--disable=servicelb@server:0" \
   --wait --timeout 300s
-kubectl apply --server-side -f https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml
+curl -fsSLO https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml
+echo "92f869dfbc7f028cdde5f976dc6d3851d746783c47c2f8f68d8ff689f97c89e0  keda-2.21.2.yaml" | sha256sum -c -
+kubectl apply --server-side -f keda-2.21.2.yaml
 ```
 
 Traefik (an ingress) and servicelb (a load balancer) are switched off: nothing here uses them, and
