@@ -24,7 +24,7 @@ not to host it: nothing is applied.
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** —
-**Waiting on the human:** approval to push.
+**Waiting on the human:** the pull request into develop.
 
 ## Problem
 
