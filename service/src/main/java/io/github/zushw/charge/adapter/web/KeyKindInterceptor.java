@@ -3,6 +3,7 @@ package io.github.zushw.charge.adapter.web;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import org.springframework.boot.webmvc.error.ErrorController;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
 import org.springframework.web.method.HandlerMethod;
@@ -11,8 +12,8 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
- * Each controller takes one kind of key. Decided by the handler chosen, not by the path, which can
- * be written in several ways.
+ * Each controller takes one kind of key, and one that is not named here takes neither. Decided by the
+ * handler chosen, not by the path, which can be written in several ways.
  */
 @Configuration(proxyBeanMethods = false)
 class KeyKindInterceptor implements HandlerInterceptor, WebMvcConfigurer {
@@ -28,13 +29,7 @@ class KeyKindInterceptor implements HandlerInterceptor, WebMvcConfigurer {
         if (!(handler instanceof HandlerMethod method)) {
             return true;
         }
-        String needed = null;
-        if (method.getBeanType() == OperatorController.class) {
-            needed = ApiKeyFilter.OPERATOR;
-        } else if (method.getBeanType() == ChargeController.class) {
-            needed = ApiKeyFilter.CLIENT_ID;
-        }
-        if (needed == null || request.getAttribute(needed) != null) {
+        if (accepts(method.getBeanType(), request)) {
             return true;
         }
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
@@ -42,5 +37,18 @@ class KeyKindInterceptor implements HandlerInterceptor, WebMvcConfigurer {
         response.getWriter().write("""
                 {"title":"Forbidden","status":403,"detail":"this key is not for this route"}""");
         return false;
+    }
+
+    private static boolean accepts(Class<?> controller, HttpServletRequest request) {
+        boolean client = request.getAttribute(ApiKeyFilter.CLIENT_ID) != null;
+        boolean operator = request.getAttribute(ApiKeyFilter.OPERATOR) != null;
+        if (controller == ChargeController.class) {
+            return client;
+        }
+        if (controller == OperatorController.class) {
+            return operator;
+        }
+        // No key at all is a path ApiKeyFilter leaves open; the error page answers for any request.
+        return !client && !operator || ErrorController.class.isAssignableFrom(controller);
     }
 }

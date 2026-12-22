@@ -50,6 +50,6 @@ open during the call. A failure is logged.
 - Nothing moving it: `RequeueStuck`, every 5 minutes, claims charges by `last_attempt_at` and writes
   a new outbox event.
 - Operator: `OperatorController` lists and replays through `Replays`. `ApiKeyFilter` tells the two
-  kinds of key apart and `KeyKindInterceptor` matches them to the controller.
+  kinds of key apart and `KeyKindInterceptor` matches them to the controller; one it does not name takes neither key.
 
 The provider is the `provider` module: it takes money once per code and fails on purpose.
