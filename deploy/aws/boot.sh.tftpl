@@ -1,0 +1,66 @@
+#!/bin/sh
+# Runs once, as root, the first time the machine starts. What it installs stays; /opt/charge/start.sh
+# runs again at every start and brings the containers up with the newest images of the registry.
+set -eu
+
+# Without a limit the logs of the containers grow until the disk is full.
+mkdir -p /etc/docker
+echo '{"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}' > /etc/docker/daemon.json
+dnf install -y docker
+systemctl enable --now docker
+
+# Compose is not in the packages of Amazon Linux. The SHA-256 is the one GitHub shows for the file.
+plugins=/usr/local/lib/docker/cli-plugins
+mkdir -p "$plugins"
+curl -fsSL -o "$plugins/docker-compose" https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-aarch64
+echo "e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce  $plugins/docker-compose" | sha256sum -c -
+chmod +x "$plugins/docker-compose"
+
+mkdir -p /opt/charge
+cat > /opt/charge/compose.yaml <<'COMPOSE'
+${compose}
+COMPOSE
+
+cat > /opt/charge/start.sh <<'START'
+#!/bin/sh
+set -eu
+cd /opt/charge
+
+# get-parameters, the only reading the role allows, answers "None" for a parameter that is not there.
+secret() {
+  value=$(aws ssm get-parameters --region ${region} --with-decryption --names "$1" --query 'Parameters[0].Value' --output text)
+  [ "$value" != None ] || { echo "missing parameter $1" >&2; return 1; }
+  printf '%s' "$value"
+}
+
+umask 077
+db_password=$(secret /${name}/db-password)
+operator_api_key=$(secret /${name}/operator-api-key)
+printf 'DB_PASSWORD=%s\nOPERATOR_API_KEY=%s\nSERVICE_IMAGE=%s:latest\nPROVIDER_IMAGE=%s:latest\n' \
+  "$db_password" "$operator_api_key" ${service_image} ${provider_image} > .env
+
+aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${registry}
+docker compose pull
+docker compose up -d
+START
+
+# Retried every minute: right after the first apply the registry is still empty.
+cat > /etc/systemd/system/charge.service <<'UNIT'
+[Unit]
+Description=charge-service containers
+Requires=docker.service
+Wants=network-online.target
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/charge/start.sh
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+systemctl daemon-reload
+systemctl enable charge.service
+systemctl start --no-block charge.service
