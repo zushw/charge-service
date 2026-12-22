@@ -20,11 +20,11 @@ not to host it: nothing is applied.
 | 7 | instructions and the cost table | done | see the log |
 | 8 | decision record and documents | done | see the log |
 | 9 | audit | done | see the log |
-| 10 | documentation closing | pending | — |
+| 10 | documentation closing | done | see the log |
 
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** —
-**Waiting on the human:** nothing; plan approved on 2026-12-22, with reading the AWS public price tables.
+**Waiting on the human:** approval to push.
 
 ## Problem
 
@@ -63,17 +63,17 @@ Proposed, and locked by the approval of this plan:
 
 ## Acceptance criteria
 
-- [ ] A · `terraform fmt -check` and `terraform validate` pass — tasks 2, 3, 5
-- [ ] B · simulated tests show: no inbound rule, metadata service v2 only, encrypted disk, the role
+- [x] A · `terraform fmt -check` and `terraform validate` pass — tasks 2, 3, 5
+- [x] B · simulated tests show: no inbound rule, metadata service v2 only, encrypted disk, the role
   reads only the two parameters and pulls only the two repositories; each case seen red first —
   tasks 2, 3, 5
-- [ ] C · the machine's `compose.yaml` starts on this computer, a charge sent to it ends
+- [x] C · the machine's `compose.yaml` starts on this computer, a charge sent to it ends
   `SUCCEEDED`, and it listens on `127.0.0.1` only — task 4
-- [ ] D · the start script renders with `terraform console` and passes `sh -n` — task 5
-- [ ] E · CI runs the format check, `validate` and the tests — task 6
-- [ ] F · every price in the cost table has a URL and the date it was read; a price not confirmed on
+- [x] D · the start script renders with `terraform console` and passes `sh -n` — task 5
+- E (open until the pull request: the CI job has never run) · CI runs the format check, `validate` and the tests — task 6
+- [x] F · every price in the cost table has a URL and the date it was read; a price not confirmed on
   an AWS source says so — task 7
-- [ ] G · `node tools/docs-check.mjs` green, and no document says the system was deployed — task 8
+- [x] G · `node tools/docs-check.mjs` green, and no document says the system was deployed — task 8
 
 What this Stage cannot prove: that `apply` works, that the start script works on Amazon Linux, that
 the images build and run on ARM.
