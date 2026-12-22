@@ -28,8 +28,8 @@ Merged into develop on 2026-12-19 (b02dd31): Stage 1.6, metrics, traces and a da
 
 Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider and its consumer (zushw/charge-service#4). Nothing is deployed.
 
-Pushed, not yet merged: `chore/update-harness` brings the current harness, with delegation by Stage and
-the audit by criteria and risk. No Java changed.
+Merged into develop on 2026-12-22 (ab92cb0): the current harness, with delegation by Stage and
+the audit by criteria and risk (zushw/charge-service#13). No Java changed.
 
 ## Deploy obligations
 
