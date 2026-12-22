@@ -19,6 +19,9 @@ Merged into develop on 2026-12-21 (zushw/charge-service#9): Stage 1.9, the syste
 
 Merged into develop on 2026-12-21 (c09389b): Stage 1.8, the system on a local Kubernetes cluster (zushw/charge-service#8). Its audit: [`audit.md`](../stages/1.8-kubernetes/audit.md).
 
+On branch `feat/before-public`, not merged: a shorter README that says how the project was built, sent
+events moved to an archive after 7 days, and a controller with no declared key refused by default.
+
 Merged into develop on 2026-12-20 (0efdb2f): Stage 1.7, the load test (zushw/charge-service#7).
 
 Merged into develop on 2026-12-19 (b02dd31): Stage 1.6, metrics, traces and a dashboard (zushw/charge-service#6).
@@ -38,8 +41,7 @@ first `terraform apply` that is not planned — see `deploy-required.md`.
 <!-- One line per decision, each with the question and the consequence of each answer. A decision
      that the code already answers does not belong here: measure it. -->
 
-- Before making the repository public: the history carries a personal e-mail, the agent process files
-  are visible, and there is no licence. Each stays as it is unless changed.
+None.
 
 ## Uncorrected findings
 

@@ -39,7 +39,7 @@ definition one that escaped a gate, and the question to answer is not "how did I
 errors** go here.
 
 The classes of failure the harness already knows, and the mechanism each one produced, are in the
-harness's `docs/design/failure-classes.md` — read it once; it is why the checks exist.
+repository of the harness itself (`zushw/harness`), not in this one; they are why the checks exist.
 
 ---
 
