@@ -88,7 +88,9 @@ k3d cluster start charge
 ## The system on the cluster
 
 ```bash
-sh deploy/build-images.sh    # the two images, after ./mvnw -DskipTests package
+docker pull postgres:17-alpine && docker pull apache/kafka-native:4.1.0   # once
+./mvnw -DskipTests package   # the two jars
+sh deploy/build-images.sh    # the two images
 sh deploy/cluster-up.sh      # creates or starts the cluster, loads the four images, applies deploy/k8s
 ```
 

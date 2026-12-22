@@ -22,6 +22,10 @@ Terminal 1, a provider that does not fail (by default it fails on purpose some o
 PROVIDER_ERROR_SHARE=0 PROVIDER_LOST_ANSWER_SHARE=0 PROVIDER_SLOW_SHARE=0 PROVIDER_DECLINE_SHARE=0 java -jar provider/target/fake-provider-exec.jar
 ```
 
+Each of those is a share of the calls to charge, from 0 to 1. The provider keeps its payments in memory,
+so restarting it forgets them. It has no authentication and answers only its own machine;
+`PROVIDER_BIND_ADDRESS` (for example `0.0.0.0`) lets another container call it.
+
 Terminal 2, the service:
 
 ```bash
@@ -143,7 +147,10 @@ curl -s -w '[%{http_code}]\n' -X POST -H 'Authorization: Bearer local-operator-k
 sleep 10; show $ID
 ```
 
-`202`, then `SUCCEEDED`. This needs a provider that is silent for one charge: with many charges failing
+`202`, then `SUCCEEDED`. The same route without the id, `/v1/operator/parked/replay`, replays every
+parked charge, up to 1000 in one call. The operator key is not one of a client: clients do not have it.
+
+This needs a provider that is silent for one charge: with many charges failing
 together the circuit opens first, and they wait as in scenario 5.
 
 ## 7. The alerts
