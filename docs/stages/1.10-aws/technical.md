@@ -17,7 +17,7 @@ not to host it: nothing is applied.
 | 4 | the containers the machine runs, tried on this computer | done | see the log |
 | 5 | Terraform: the machine and what it does when it starts | done | see the log |
 | 6 | CI checks the Terraform | done | see the log |
-| 7 | instructions and the cost table | pending | — |
+| 7 | instructions and the cost table | done | see the log |
 | 8 | decision record and documents | pending | — |
 | 9 | audit | pending | — |
 | 10 | documentation closing | pending | — |
