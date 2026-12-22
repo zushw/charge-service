@@ -10,7 +10,7 @@
 
 ## In flight
 
-Stage 1.11, on branch `feat/hardening`, done and audited, pushed to GitHub, no pull request yet. Its plan: [`../stages/1.11-hardening/technical.md`](../stages/1.11-hardening/technical.md).
+Stage 1.11, on branch `feat/hardening`, done and audited, in a pull request into develop, not merged. Its plan: [`../stages/1.11-hardening/technical.md`](../stages/1.11-hardening/technical.md).
 
 Merged into develop on 2026-12-21 (zushw/charge-service#9): Stage 1.9, the system can be understood and tried from the repository; audited the same day. Its plan: [`../stages/1.9-portfolio/technical.md`](../stages/1.9-portfolio/technical.md).
 
@@ -34,7 +34,7 @@ None pending — see `deploy-required.md`.
 <!-- One line per decision, each with the question and the consequence of each answer. A decision
      that the code already answers does not belong here: measure it. -->
 
-- Open the pull request of Stage 1.11 into develop? Without it the work stays on its branch.
+- Merge the pull request of Stage 1.11 into develop? Without it the work stays on its branch.
 - Before making the repository public: the history carries a personal e-mail, the agent process files
   are visible, and there is no licence. Each stays as it is unless changed.
 
