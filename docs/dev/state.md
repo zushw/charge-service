@@ -10,6 +10,8 @@
 
 ## In flight
 
+Stage 1.11, from branch `feat/hardening`: what a second reading of the project found. Its plan: [`../stages/1.11-hardening/technical.md`](../stages/1.11-hardening/technical.md).
+
 Merged into develop on 2026-12-21 (zushw/charge-service#9): Stage 1.9, the system can be understood and tried from the repository; audited the same day. Its plan: [`../stages/1.9-portfolio/technical.md`](../stages/1.9-portfolio/technical.md).
 
 Merged into develop on 2026-12-21 (c09389b): Stage 1.8, the system on a local Kubernetes cluster (zushw/charge-service#8). Its audit: [`audit.md`](../stages/1.8-kubernetes/audit.md).

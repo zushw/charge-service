@@ -24,11 +24,12 @@ with tests that reproduce each failure.
 | **1.7** | load | M | ✅ merged | a k6 result before and after one optimisation |
 | **1.8** | kubernetes | M | ✅ merged | the system runs on a local cluster |
 | **1.9** | portfolio | M | ✅ merged | a stranger understands the system from diagrams and contracts, and runs the failure scenarios from the README |
+| **1.11** | hardening | M | in progress | failures are visible, the central claim is measured on the provider, the repository is presentable |
 | **1.10** | aws | M | pending | Terraform deploy, only after the owner approves the estimated cost |
 
 ## Order, and why
 
-Each Stage needs the one before it. The load test runs on compose, before Kubernetes, because Docker
+Each Stage needs the one before it; 1.11 runs before 1.10, which waits for the owner. The load test runs on compose, before Kubernetes, because Docker
 on the development machine is capped at 4 GB.
 
 ## Decisions this Step is waiting on
