@@ -1,9 +1,9 @@
 ---
 tags: [area]
-last_verified_commit: 7411340
+last_verified_commit: 53cb89d
 ---
 
-# Deploy on the local cluster
+# Deploy: the local cluster, and AWS on paper
 
 How the system runs on a one-machine Kubernetes cluster. Decision: ADR 1.8.0001. Commands, sizes and
 traps: `deploy/README.md`.
@@ -21,6 +21,14 @@ The service settings that differ from a local run come from the environment (`SP
 `SPRING_KAFKA_BOOTSTRAP_SERVERS`, `CHARGE_PROVIDER_URL`, `PROCESSING_THREADS`), which beats the `local`
 profile files. The fake provider listens on `PROVIDER_BIND_ADDRESS` (default `127.0.0.1`; `0.0.0.0` in the
 cluster so other pods reach it).
+
+## AWS, never applied
+
+`deploy/aws` describes in Terraform one `t4g.small` that runs PostgreSQL, Kafka, the fake provider and
+the service from its own `compose.yaml`, with no inbound rule; the API would be reached through the
+session tunnel. Its tests simulate the provider, so no account is needed; `compose.yaml` was run on a
+developer computer, x86 only. Commands, cost and what was not checked: `deploy/aws/README.md`.
+Decision: ADR 1.10.0001.
 
 Rule: BR-CHG-7. Measured: `docs/load/results.md`, last section. Known trap, fixed on 2026-12-21: a Kafka recreated without its data (`deploy/README.md`, "A Kafka
 recreated without its data").

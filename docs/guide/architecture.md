@@ -1,5 +1,5 @@
 ---
-last_verified_commit: 7411340
+last_verified_commit: 53cb89d
 ---
 
 # Architecture
@@ -88,4 +88,5 @@ The topics have 3 partitions, so a fourth consumer would sit idle.
 - Keys are fixed rows in a table; there is no way to create or revoke one through the API.
 - There is no rate limit. Alerts show on the Prometheus page of compose and are not sent anywhere.
 - Parked charges keep the status `PROCESSING`: whether money was taken is unknown until replayed.
-- Nothing is deployed; the cluster is local.
+- Nothing is deployed; the cluster is local, and the AWS description in `deploy/aws` was never
+  applied.

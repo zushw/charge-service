@@ -1,6 +1,6 @@
 ---
 status: draft
-updated_at: 2026-12-21
+updated_at: 2026-12-22
 ---
 
 # Overview — what this system is today
@@ -31,7 +31,8 @@ and seven alerts show what the service is doing (profile `observability` of `com
 
 The provider is a fake. Client keys are rows put in a table by hand or, locally, by the `local`
 profile. There is no rate limit, alerts are not sent anywhere, and nothing is deployed: the system
-runs on one machine, with compose or on a local k3d cluster with 2 to 3 copies of the service.
+runs on one machine, with compose or on a local k3d cluster with 2 to 3 copies of the service. An
+AWS deploy of one machine is written in Terraform (`deploy/aws`) and was never applied.
 
 ## How far it was measured
 

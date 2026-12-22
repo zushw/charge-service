@@ -39,6 +39,7 @@ without a Stage.
 | [1.6.0001](1_6_0001-observability.md) | metrics are read by Prometheus, traces carry the request through the outbox, and nothing leaves unless asked | 1.6 | shared |
 | [1.8.0001](1_8_0001-kubernetes.md) | the system runs on a k3d cluster, and the queue sets the number of copies | 1.8 | shared |
 | [1.9.0001](1_9_0001-route-contract.md) | the route contract is generated from the code, and served only when switched on | 1.9 | shared |
+| [1.10.0001](1_10_0001-aws-one-machine.md) | the AWS deploy is one machine with no inbound rule, in Terraform, never applied | 1.10 | shared |
 
 ## The boundary with pending decisions
 

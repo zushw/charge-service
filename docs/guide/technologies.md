@@ -1,5 +1,5 @@
 ---
-last_verified_commit: 7411340
+last_verified_commit: 53cb89d
 ---
 
 # Technologies
@@ -90,6 +90,10 @@ routes: <http://localhost:8080/swagger-ui.html>, under the `local` profile only.
 address, a *probe* asks whether a copy is alive or ready, a *Secret* holds passwords. **kustomize**
 groups the files. **k3d** runs a small cluster inside Docker. **KEDA** sets 2 to 3 copies from the
 Kafka lag. [Diagram](../diagrams/07-cluster.svg), [how to run it](../../deploy/README.md).
+
+**Terraform** describes cloud resources in files and creates what they say. `deploy/aws` describes one
+AWS machine that runs the containers ([how](../../deploy/aws/README.md)). It was never applied: its
+tests simulate AWS.
 
 ## Proving it
 

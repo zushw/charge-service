@@ -10,8 +10,8 @@
 
 ## In flight
 
-Stage 1.10, the deploy to AWS written in Terraform and never applied, on branch `feat/aws`: plan approved,
-being built. Its plan: [`../stages/1.10-aws/technical.md`](../stages/1.10-aws/technical.md).
+Stage 1.10, the deploy to AWS written in Terraform and never applied, on branch `feat/aws`: built, waiting for its
+audit. Its plan: [`../stages/1.10-aws/technical.md`](../stages/1.10-aws/technical.md).
 
 Merged into develop on 2026-12-22 (144dd73): Stage 1.11, failures are visible and the central claim is
 measured on the provider (zushw/charge-service#10). Its audit: [`audit.md`](../stages/1.11-hardening/audit.md).
@@ -31,7 +31,8 @@ Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider 
 <!-- Pointer only: the list is docs/dev/deploy-required.md. Say here how many are pending and which
      ones are decisions of the human rather than steps of the deploy. -->
 
-None pending — see `deploy-required.md`.
+Four pending, three steps and one decision (a usage limit before any public address), all waiting for a
+first `terraform apply` that is not planned — see `deploy-required.md`.
 
 ## Waiting for a human decision
 

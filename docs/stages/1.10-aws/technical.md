@@ -18,7 +18,7 @@ not to host it: nothing is applied.
 | 5 | Terraform: the machine and what it does when it starts | done | see the log |
 | 6 | CI checks the Terraform | done | see the log |
 | 7 | instructions and the cost table | done | see the log |
-| 8 | decision record and documents | pending | — |
+| 8 | decision record and documents | done | see the log |
 | 9 | audit | pending | — |
 | 10 | documentation closing | pending | — |
 
@@ -122,4 +122,11 @@ not on this one machine, and the instructions say so.
 
 ## Post-execution
 
-—
+- `[decision]` The role writes out the session actions instead of using
+  `AmazonSSMManagedInstanceCore`, which lets the machine read every parameter of the account.
+- `[decision]` Held to standard CPU credits, so that a busy `t4g` is not billed beyond its price; a
+  newer system image does not replace the machine by itself, which would erase its data.
+- `[deviation]` A one-shot container gives Kafka its volume: without it the broker restarted for ever.
+- `[deviation]` The figure used against the managed services: Fargate ARM 1 processor and 2 GB,
+  28.84 a month, plus the load balancer, 16.43 (N. Virginia, read 2026-12-22 on
+  <https://aws.amazon.com/fargate/pricing/> and <https://aws.amazon.com/elasticloadbalancing/pricing/>).

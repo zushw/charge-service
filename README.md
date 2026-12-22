@@ -24,7 +24,8 @@ are what keep that from losing or doubling money.
 | all of it under load, with a copy of the service killed | 50 requests a second (about half of them creations) for 5 minutes on a local cluster: 7,480 charges, none lost, none paid twice as the provider counts it ([results](docs/load/results.md)) |
 
 The provider is a fake, and the "at most once" rests on it taking money once per charge id, as real
-providers do with an idempotency key. It is a study project: nothing is deployed. How it was built is
+providers do with an idempotency key. It is a study project: nothing is deployed. An AWS
+deploy is written in Terraform, never applied, with its monthly cost, in [`deploy/aws`](deploy/aws/README.md). How it was built is
 in [`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
 
 ## Understand it and try it
@@ -203,6 +204,11 @@ The scripts need the two images of `compose.yaml` in the engine (`docker pull po
 PostgreSQL's data is gone when its pod is recreated (Kafka's is kept on a volume of the cluster); this is a place to try the system,
 not to keep anything. The result of the load run, with a copy killed in the middle, is in
 [`docs/load/results.md`](docs/load/results.md).
+
+## On AWS (written, never applied)
+
+[`deploy/aws`](deploy/aws/README.md) holds the Terraform for one machine with no port open to the
+internet, how it would be applied and removed, and what it would cost each month.
 
 ## Load test
 
