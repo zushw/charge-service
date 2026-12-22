@@ -118,10 +118,16 @@ Four things this took to get right, because each looks like another problem:
 - **A stuck StatefulSet pod is not replaced by a new template.** After fixing the Kafka settings, the
   crashing `kafka-0` kept the old ones until it was deleted by hand.
 
-To check the data after a run, the four counts of `load/check.sql` must all be 0:
+To check a load run, start the database and the provider empty, run it, wait for the queue to drain,
+and compare the two. `check-run.sh` fails unless the four counts of `load/check.sql` are 0, the
+payments the provider approved and declined equal the charges `SUCCEEDED` and `FAILED`, and it was
+never asked to charge a recorded payment again:
 
 ```bash
-kubectl -n charge exec -i postgres-0 -- psql -U charges -d charges < load/check.sql
+kubectl -n charge delete pod postgres-0
+kubectl -n charge rollout restart deployment/provider deployment/charge-service
+sh deploy/run-load.sh
+sh deploy/check-run.sh
 ```
 
 A cluster created before Kafka got its volume refuses the new manifest (a StatefulSet's volumes cannot

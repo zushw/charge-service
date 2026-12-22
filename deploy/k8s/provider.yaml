@@ -1,5 +1,5 @@
-# The fake payment provider, unreliable on purpose: the shares are the ones the Stage 1.7 load used,
-# so a run here is comparable with those.
+# The fake payment provider, unreliable on purpose: 5% of the charges get an error, a slow answer, a
+# decline, or money taken and the answer lost, the case that tempts a caller to charge twice.
 apiVersion: v1
 kind: Service
 metadata:
@@ -37,7 +37,7 @@ spec:
             - { name: PROVIDER_ERROR_SHARE, value: "0.05" }
             - { name: PROVIDER_SLOW_SHARE, value: "0.05" }
             - { name: PROVIDER_DECLINE_SHARE, value: "0.05" }
-            - { name: PROVIDER_LOST_ANSWER_SHARE, value: "0" }
+            - { name: PROVIDER_LOST_ANSWER_SHARE, value: "0.05" }
             # By default it answers only calls from its own machine (it has no authentication); another
             # pod is another machine to it, so the cluster asks for every interface.
             - { name: PROVIDER_BIND_ADDRESS, value: "0.0.0.0" }

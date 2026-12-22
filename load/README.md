@@ -30,6 +30,10 @@ After a run, give the database a minute to drain, then ask it three questions (e
 docker compose exec -T postgres psql -U charges -d charges -f - < load/check.sql
 ```
 
+The database cannot say how often money was taken. Ask the provider: `curl http://localhost:8081/payments`
+answers how many payments it approved and declined, which should equal the charges `SUCCEEDED` and
+`FAILED`, and `askedAgain`, the requests to charge one it had already recorded, which should be 0.
+
 The summary is printed and also written to `load/last-summary.txt` (and the full data to
 `last-summary.json`), because some Docker clients drop a container's output; both are ignored by git; the numbers that matter are copied by hand into
 [`../docs/load/results.md`](../docs/load/results.md) with the settings that produced them.

@@ -17,7 +17,7 @@ this Stage merges, each of those is closed and has a proof.
 | 4 | the service says, per partition, where its group has read to | done | see the log |
 | 5 | alert rules, their test, and the CI step that runs it | done | see the log |
 | 6 | the fake provider says what it was asked and what it took | done | see the log |
-| 7 | the cluster run loses answers and compares the provider with the database | pending | — |
+| 7 | the cluster run loses answers and compares the provider with the database | done | see the log |
 | 8 | containers and the KEDA manifest are pinned and restricted | pending | — |
 | 9 | the load run on the cluster, and its results | pending | — |
 | 10 | the project instructions give a command and a port that work | pending | — |
