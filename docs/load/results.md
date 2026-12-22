@@ -206,3 +206,28 @@ The same load and crash, on processes restarted 90 s before: 2 copies with the q
 was killed, 2 again afterwards. 15,000 requests (48.4/s), 0.03% failed, none dropped by the generator,
 p95 37 ms and p99 101 ms: every goal of the script met. Every count of problems in `load/check.sql` is
 0; no charge parked, no producer refused. The two copies used 371 and 394 MiB when idle afterwards.
+
+## Checked against the provider, with lost answers (2026-12-21, Stage 1.11)
+
+The same load and crash (SIGKILL to one service copy at the 150th second), on the cluster, with the
+database and the provider started empty. New: the provider takes the money and loses the answer in 5%
+of the charges (`PROVIDER_LOST_ANSWER_SHARE`, 0 in every run above), and `deploy/check-run.sh`
+compares what it recorded with the database. A request now waits at most 3 s for a database
+connection.
+
+| | |
+|---|---|
+| Requests | 15,001 (46.8 a second); 7,482 creations, 3,020 repeated keys, 4,499 reads |
+| Failed requests | 0.01% (2 creations, `connection refused`, at the second of the kill) |
+| Duration median / p95 / p99 / max (ms) | 3.5 / 14.9 / 19.8 / 2,425.6 |
+| Dropped by the generator | 0 |
+| Unfinished when the load ended | 1,890; 1 after 2.5 minutes; 0 after 13 minutes |
+| Charges | 7,072 `SUCCEEDED`, 408 `FAILED`, 0 parked |
+| Every count of problems in `load/check.sql` | 0 |
+| Provider | 7,072 approved, 408 declined, asked to charge a recorded payment again: 0 |
+
+- **No charge was lost or paid twice:** the totals of the two sides agree (charges are not compared
+  one by one), and the provider was never asked for the same money twice.
+- The 7,480 charges are the 7,482 creations minus the 2 refused at the kill, which got an error.
+- The one charge left for 13 minutes finished on its own. That it was waiting on a retry topic, after
+  failing several times, is an **inference** from the waits of `charge.retry.waits`, not looked up.

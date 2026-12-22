@@ -2,7 +2,8 @@
 # Built by deploy/build-images.sh, whose build folder holds only the jar.
 # Everything the service needs arrives as environment variables (see .env.example); nothing is baked
 # in, and the image carries no `local` profile and no key.
-FROM eclipse-temurin:21-jre
+# Pinned by digest: the tag moves, and an image built tomorrow would not be the one tested today.
+FROM eclipse-temurin:21-jre@sha256:29a28010cbba870b62ada5c495c258393aef8476c9ba886059de4901024bbd6b
 
 # A fixed numeric user, so a cluster can refuse to run it as root without guessing a name.
 RUN useradd --system --uid 10001 --no-create-home app

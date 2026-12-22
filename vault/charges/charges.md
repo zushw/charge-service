@@ -1,6 +1,6 @@
 ---
 tags: [area]
-last_verified_commit: 62691ec
+last_verified_commit: 7411340
 ---
 
 # Charges
@@ -32,13 +32,16 @@ of the one in use.
 
 ## Processing
 
-`PROCESSING_THREADS` threads (3, one for each partition) read each topic of the chain, set in `application.yaml` and `RetryConfiguration`; with one the service fell behind at 50 creations a second (`docs/load/results.md`). `ChargeCreatedListener` hands each message to `ProcessCharge`, which leaves a final charge alone,
+`PROCESSING_THREADS` threads (3, one for each partition) read each topic of the chain, set in `application.yaml` and `RetryConfiguration`; with one the service fell behind at 50 requests a second (`docs/load/results.md`). `ChargeCreatedListener` hands each message to `ProcessCharge`, which leaves a final charge alone,
 saves `PROCESSING`, asks the provider for the code (the charge id), asks it to charge only if it
 knows nothing, and saves `SUCCEEDED` or `FAILED` with the provider's reference. No transaction is
 open during the call. A failure is logged.
 
 ## When it fails
 
+- Database away: the request is answered 503 with `Retry-After`, after 3 s at most waiting for a
+  connection (`DatabaseAway`, `ProblemHandler`, `ApiKeyFilter`); any other surprise is a 500 with no
+  detail, both as `application/problem+json`.
 - Alone: `RetryConfiguration` moves the message to `charge.created-retry-0` to `-5`, one per wait
   (`charge.retry.waits`); then `charge.created-dlt`, where `giveUp` writes `parked_charge`. An
   unreadable message goes there at once.

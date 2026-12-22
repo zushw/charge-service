@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.zushw.charge.Containers;
 import io.github.zushw.charge.TestClients;
+import io.github.zushw.charge.adapter.persistence.DatabaseNumbers;
 import io.github.zushw.charge.application.ChargeService;
 import io.github.zushw.charge.application.Charges;
 import io.github.zushw.charge.application.OutboxPublisher;
@@ -49,6 +50,9 @@ class MetricsIT {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    DatabaseNumbers numbers;
 
     @Test
     void countsACreatedChargeAndShowsItWithoutAnyKey() throws Exception {
@@ -137,6 +141,7 @@ class MetricsIT {
     }
 
     private double gauge(String name) {
+        numbers.refresh();
         return registry.get(name).gauge().value();
     }
 

@@ -2,8 +2,6 @@ package io.github.zushw.charge.adapter.persistence;
 
 import io.github.zushw.charge.application.ChargeCreated;
 import io.github.zushw.charge.application.Outbox;
-import io.micrometer.core.instrument.Gauge;
-import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
 import java.time.Instant;
@@ -24,14 +22,10 @@ class JdbcOutbox implements Outbox {
     private final ObjectProvider<Tracer> tracer;
     private final ObjectProvider<Propagator> propagator;
 
-    JdbcOutbox(JdbcClient jdbc, MeterRegistry meters, ObjectProvider<Tracer> tracer,
-            ObjectProvider<Propagator> propagator) {
+    JdbcOutbox(JdbcClient jdbc, ObjectProvider<Tracer> tracer, ObjectProvider<Propagator> propagator) {
         this.jdbc = jdbc;
         this.tracer = tracer;
         this.propagator = propagator;
-        Gauge.builder("charge.outbox.pending", jdbc, db ->
-                db.sql("select count(*) from outbox where published_at is null").query(Long.class).single())
-                .register(meters);
     }
 
     @Override

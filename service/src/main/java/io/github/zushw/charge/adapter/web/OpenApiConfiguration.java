@@ -44,7 +44,8 @@ class OpenApiConfiguration {
             document.getPaths().values().forEach(path -> path.readOperations().forEach(operation -> operation
                     .getResponses()
                     .addApiResponse("401", refusal("No key, or one the service does not know"))
-                    .addApiResponse("403", refusal("The key is of the other kind"))));
+                    .addApiResponse("403", refusal("The key is of the other kind"))
+                    .addApiResponse("503", refusal("The database cannot be reached; try again (Retry-After)"))));
         };
     }
 

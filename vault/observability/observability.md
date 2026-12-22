@@ -1,6 +1,6 @@
 ---
 tags: [area]
-last_verified_commit: 6edfa8a
+last_verified_commit: 7411340
 ---
 
 # Observability
@@ -16,10 +16,19 @@ What the service says about itself, and how to look at it. Decision: ADR 1.6.000
 | `charge.provider.calls{outcome}` | `answered`, `declined`, `refused`, `failed`, `skipped` | `GuardedPaymentProvider` |
 | `charge.provider.duration` | time of the calls that were tried, with a histogram | `GuardedPaymentProvider` |
 | `charge.provider.down` | 1 while the provider is taken as down | `GuardedPaymentProvider` |
-| `charge.parked`, `charge.parked.total` | parked and not final now, and parked since the start | `JdbcParkedCharges` |
-| `charge.outbox.pending` | events written and not yet sent | `JdbcOutbox` |
+| `charge.parked` | parked and not final now | `DatabaseNumbers` |
+| `charge.parked.total` | parked since the start | `JdbcParkedCharges` |
+| `charge.outbox.pending` | events written and not yet sent | `DatabaseNumbers` |
+| `charge.queue.read{partition}`, `charge.queue.waiting{partition}` | how far the group has read each partition of `charge.created`, and how many messages are past that | `QueuePosition`, every 15 s |
+| `charge.queue.unreadable` | 1 while the last try to ask Kafka failed | `QueuePosition` |
 
-The two gauges of the database are read when scraped, so they stay right across restarts.
+The two numbers of the database are read in the background every 10 s (`charge.metrics.refresh`) and
+served from memory, so the page answers with the database away. A failed read, or none for a minute,
+shows `NaN`. They come from the tables, so they are right after a restart.
+
+**Alerts** (`observability/alerts.yml`, tested by `alerts.test.yml`, run by CI): service unreadable,
+provider down, charges parked, events piling up, database unreadable, Kafka unreadable, partition not
+read. They show on the Prometheus page; nothing is sent anywhere.
 
 **Traces.** `JdbcOutbox.add` saves the W3C `traceparent` of the running span in `outbox.traceparent`.
 `KafkaEventSender.send` extracts it, starts an `outbox publish` span in that trace and sends inside

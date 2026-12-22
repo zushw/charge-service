@@ -1,42 +1,39 @@
 ---
 status: draft
-updated_at: 2026-12-17
+updated_at: 2026-12-21
 ---
 
 # Overview — what this system is today
 
-> ## ⚠️ `status: draft` — and the reason matters
->
-> This file is **descriptive**: it says what the system **is**, extracted from the code, the
-> business rules, the vault notes and the README. It does **not** say where the product is going,
-> because that is not written anywhere in the repository and is not deduced from code.
->
-> It leaves `draft` when the owner validates it — the open questions appear in the text as
-> **[question to the owner #n]**.
->
-> Nothing in this file is normative. What **has to be true** lives in
-> [`business-rules/`](business-rules/00-INDEX.md), with a status per rule.
+`draft` until the owner has read it. It describes; what **has to be true** is in
+[`business-rules/`](business-rules/00-INDEX.md).
 
----
+## What it does
 
-## 1. What the system does
+A charge service that never processes the same charge twice, under request retries, crashes halfway
+and messages delivered twice.
 
-A charge service that never processes the same charge twice, under request retries, crashes halfway and messages delivered twice.
+## Who uses it
 
-## 2. Who uses it
+Programs holding an API key of their own, and an operator with a separate key.
 
-Programs holding an API key of their own.
-
-## 3. The domains, one paragraph each
+## The domains
 
 **Charges.** A client creates a charge and reads it back. Repeating a creation creates nothing.
 
-**Operation.** An operator, with a key of their own, lists the charges given up on and replays them.
+**Processing.** Each charge is taken to the payment provider, which takes the money once per charge.
+A failure waits and is tried again; what is given up on is parked.
 
-## 4. What it is not, yet
+**Operation.** An operator lists the parked charges and replays them. Metrics, traces, one dashboard
+and seven alerts show what the service is doing (profile `observability` of `compose.yaml`).
 
-The provider is fake. Metrics, traces and one dashboard show where each charge is (profile `observability`). The system also runs on a local k3d cluster, with 2 to 3 copies of the service set by the work waiting in Kafka (`deploy/README.md`).
+## What it is not
 
-## 5. Questions to the owner
+The provider is a fake. Client keys are rows put in a table by hand or, locally, by the `local`
+profile. There is no rate limit, alerts are not sent anywhere, and nothing is deployed: the system
+runs on one machine, with compose or on a local k3d cluster with 2 to 3 copies of the service.
 
-A k6 load test (`load/`) shows the service taking 50 creations a second with nothing lost or duplicated; its results, before and after one change, and on the cluster with a service copy killed in the middle, are in `docs/load/results.md`.
+## How far it was measured
+
+50 requests a second (about half of them creations, the rest repeated keys and reads) for 5 minutes, and on the cluster with a
+copy killed in the middle: [`load/results.md`](load/results.md).

@@ -1,7 +1,6 @@
 package io.github.zushw.charge.adapter.persistence;
 
 import io.github.zushw.charge.application.ParkedCharges;
-import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -22,10 +21,6 @@ class JdbcParkedCharges implements ParkedCharges {
     JdbcParkedCharges(JdbcClient jdbc, MeterRegistry meters) {
         this.jdbc = jdbc;
         this.meters = meters;
-        // Read from the table when scraped, so it is right after a restart and across instances.
-        Gauge.builder("charge.parked", jdbc, db -> db.sql("""
-                select count(*) from parked_charge p join charge c on c.id = p.charge_id
-                where c.status in ('PENDING', 'PROCESSING')""").query(Long.class).single()).register(meters);
     }
 
     @Override

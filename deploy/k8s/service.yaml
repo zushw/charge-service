@@ -41,6 +41,12 @@ spec:
           image: charge-service:dev
           ports:
             - containerPort: 8080
+          # Held to it by the cluster, not only by the image's USER.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
           env:
             - { name: SPRING_PROFILES_ACTIVE, value: local }
             - { name: SPRING_DATASOURCE_URL, value: "jdbc:postgresql://postgres:5432/charges" }

@@ -1,5 +1,5 @@
 ---
-last_verified_commit: fdd404b
+last_verified_commit: 7411340
 ---
 
 # Architecture
@@ -66,6 +66,7 @@ The last line rests on the provider: without that promise on its side, this serv
 - Once the provider is taken as down (the failures until then spend attempts), no more are spent:
   the message stays where it is. After one hour it is parked.
 - An operator lists the parked charges and replays them.
+- While the database is away, a caller is told to try again (503 with `Retry-After`).
 - Every 5 minutes, a charge with no final status, not parked, not waiting to be sent and untouched
   for 30 minutes is announced again.
 
@@ -85,6 +86,6 @@ The topics have 3 partitions, so a fourth consumer would sit idle.
 
 - The provider is a fake that keeps its payments in memory.
 - Keys are fixed rows in a table; there is no way to create or revoke one through the API.
-- There is no rate limit and no alerting.
+- There is no rate limit. Alerts show on the Prometheus page of compose and are not sent anywhere.
 - Parked charges keep the status `PROCESSING`: whether money was taken is unknown until replayed.
 - Nothing is deployed; the cluster is local.
