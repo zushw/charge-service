@@ -1,5 +1,6 @@
 package io.github.zushw.charge.adapter.messaging;
 
+import io.github.zushw.charge.application.ArchiveSentEvents;
 import io.github.zushw.charge.application.Charges;
 import io.github.zushw.charge.application.EventSender;
 import io.github.zushw.charge.application.Outbox;
@@ -38,6 +39,11 @@ class MessagingConfiguration {
     RequeueStuck requeueStuck(Charges charges, Outbox outbox, Transactions transactions, ProviderHealth health,
             @Value("${charge.stuck.after}") Duration idle) {
         return new RequeueStuck(charges, outbox, transactions, health, Clock.systemUTC(), idle);
+    }
+
+    @Bean
+    ArchiveSentEvents archiveSentEvents(Outbox outbox, @Value("${charge.archive.after}") Duration keep) {
+        return new ArchiveSentEvents(outbox, Clock.systemUTC(), keep);
     }
 
     @Bean

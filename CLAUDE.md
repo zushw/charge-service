@@ -44,7 +44,7 @@ business rules, skills and plans in **English**.
 
 ## 2. Stack and commands
 
-Java 21, Spring Boot 4, Maven (wrapper), PostgreSQL 17, Flyway. Modules: `service/`.
+Java 21, Spring Boot 4, Maven (wrapper), PostgreSQL 17, Flyway. Modules: `service/` and `provider/` (the fake payment provider).
 
 | for | command | note |
 |---|---|---|
@@ -122,8 +122,9 @@ divergence between the two already has a name, it is a `DEFECT` rule, and it is 
 - Ports and adapters under `io.github.zushw.charge`: `domain`, `application`, `adapter.*`
   (ADR 1.1.0001). `ArchitectureTest` enforces the direction; the documentation gate does **not**
   (`architecture.layers` is empty).
-- Money is `BigDecimal` in Java and `numeric(19,4)` in the database. Nothing enforces this yet.
-- No deploy. A push to `main` publishes nothing; the repository is private.
+- Money is `BigDecimal` in Java and `numeric(19,4)` in the database. `Money` refuses an amount that is
+  not a decimal string with the places of its currency (`MoneyTest`).
+- No deploy. A push to `main` publishes nothing.
 - Branch protection: none. The branch rules are an agreement.
 
 ---

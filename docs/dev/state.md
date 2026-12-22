@@ -19,14 +19,17 @@ Merged into develop on 2026-12-21 (zushw/charge-service#9): Stage 1.9, the syste
 
 Merged into develop on 2026-12-21 (c09389b): Stage 1.8, the system on a local Kubernetes cluster (zushw/charge-service#8). Its audit: [`audit.md`](../stages/1.8-kubernetes/audit.md).
 
+Pushed, not yet merged: `feat/before-public` brings a shorter README that says how the project was built, sent
+events moved to an archive after 7 days, and a controller with no declared key refused by default.
+
 Merged into develop on 2026-12-20 (0efdb2f): Stage 1.7, the load test (zushw/charge-service#7).
 
 Merged into develop on 2026-12-19 (b02dd31): Stage 1.6, metrics, traces and a dashboard (zushw/charge-service#6).
 
 Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider and its consumer (zushw/charge-service#4). Nothing is deployed.
 
-Pushed, not yet merged: `chore/update-harness` brings the current harness, with delegation by Stage and
-the audit by criteria and risk. No Java changed.
+Merged into develop on 2026-12-22 (ab92cb0): the current harness, with delegation by Stage and
+the audit by criteria and risk (zushw/charge-service#13). No Java changed.
 
 ## Deploy obligations
 
@@ -41,8 +44,7 @@ first `terraform apply` that is not planned — see `deploy-required.md`.
 <!-- One line per decision, each with the question and the consequence of each answer. A decision
      that the code already answers does not belong here: measure it. -->
 
-- Before making the repository public: the history carries a personal e-mail, the agent process files
-  are visible, and there is no licence. Each stays as it is unless changed.
+None.
 
 ## Uncorrected findings
 

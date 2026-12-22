@@ -40,7 +40,8 @@ Otherwise, in one transaction: lock the key, look again, insert the charge and i
 
 **2. Announce** (`OutboxPublisher`). Every 500 ms, take up to 100 pending rows that no other copy has
 locked, send each to `charge.created` and mark it published only after Kafka accepted it. A crash in
-between sends it again.
+between sends it again, so a consumer must expect the same `eventId` twice. A replay, or the sweep of
+stuck charges, announces the same charge under a new one.
 
 **3. Process** (`ProcessCharge`). Stop if the charge is already final. Save `PROCESSING`, ask the
 provider whether it knows the charge, charge only if it does not, and save `SUCCEEDED` or `FAILED`.
@@ -61,12 +62,18 @@ The last line rests on the provider: without that promise on its side, this serv
 
 [Diagram](../diagrams/04-failures.svg).
 
-- A failing charge moves along six retry topics, waiting longer each time, holding nothing behind it.
-- After the last one it reaches the dead letter topic and is recorded in `parked_charge`.
-- Once the provider is taken as down (the failures until then spend attempts), no more are spent:
-  the message stays where it is. After one hour it is parked.
+- A failing charge moves along six retry topics, waiting 5 s, 30 s, 2 min, 10 min, 20 min and 25 min,
+  about an hour in all, holding nothing behind it.
+- After the last one it reaches the dead letter topic and is recorded in `parked_charge`. If the
+  database cannot record it, that is tried again every second.
+- When at least 5 of the last 10 calls fail, the provider is taken as down for 30 s; then 3 calls are
+  tried and 2 have to answer. The failures until then spend attempts; from then on none is spent, and
+  the message stays where it is. After one hour (`charge.processing.give-up-after`) it is parked.
+- Only silence, errors of its own and "too many requests" count against the provider. A refusal of one
+  request (the rest of the 4xx family) is an answer: the charge is what failed.
 - An operator lists the parked charges and replays them.
 - While the database is away, a caller is told to try again (503 with `Retry-After`).
+- The topics are checked every 30 s, and made with 3 partitions if they are not there.
 - Every 5 minutes, a charge with no final status, not parked, not waiting to be sent and untouched
   for 30 minutes is announced again.
 
@@ -79,7 +86,9 @@ The topics have 3 partitions, so a fourth consumer would sit idle.
 ## Data
 
 [Diagram](../diagrams/06-data-model.svg). `api_client` holds the callers and the hash of each key.
-`charge` holds the charge and its status. `outbox` holds the events to publish and those published.
+`charge` holds the charge and its status. `outbox` holds the events to publish and those
+published in the last 7 days; every 10 s the older ones move to `outbox_archive`, which nothing reads to
+send, so the table the service works on stays small.
 `parked_charge` holds what was given up on. Money is `numeric(19,4)` here and `BigDecimal` in Java.
 
 ## Limits, stated
@@ -87,6 +96,7 @@ The topics have 3 partitions, so a fourth consumer would sit idle.
 - The provider is a fake that keeps its payments in memory.
 - Keys are fixed rows in a table; there is no way to create or revoke one through the API.
 - There is no rate limit. Alerts show on the Prometheus page of compose and are not sent anywhere.
+- The archive of events is never emptied.
 - Parked charges keep the status `PROCESSING`: whether money was taken is unknown until replayed.
 - Nothing is deployed; the cluster is local, and the AWS description in `deploy/aws` was never
   applied.

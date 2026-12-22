@@ -16,6 +16,12 @@ public interface Outbox {
 
     void markFailed(UUID eventId, String error);
 
+    /**
+     * Moves to the archive the events sent before {@code sentBefore}, the longest sent first and at
+     * most {@code limit}; returns how many. An event still waiting to be sent never moves.
+     */
+    int archivePublished(Instant sentBefore, int limit);
+
     /** {@code traceparent} is the trace context saved with the event, or null. */
     record Pending(UUID eventId, UUID chargeId, String payload, String traceparent) {
 

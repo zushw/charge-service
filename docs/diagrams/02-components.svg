@@ -16,6 +16,7 @@
 <rect x="400" y="182" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
 <rect x="550" y="182" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
 <rect x="400" y="234" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="550" y="234" width="140" height="44" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
 <rect x="400" y="325" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
 <rect x="550" y="325" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
 <rect x="400" y="373" width="140" height="40" rx="8" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-dasharray="8 6"/>
@@ -49,7 +50,7 @@
 <text x="12" y="386" font-size="16" text-anchor="start" fill="#5c5f66">adapter.messaging</text>
 <text x="135" y="428" font-size="16" text-anchor="middle" fill="#1e1e1e">ChargeCreatedListener</text>
 <text x="135" y="480" font-size="16" text-anchor="middle" fill="#1e1e1e">OutboxSchedule</text>
-<text x="135" y="532" font-size="16" text-anchor="middle" fill="#1e1e1e">StuckSchedule</text>
+<text x="135" y="530.5" font-size="12" text-anchor="middle" fill="#1e1e1e">StuckSchedule, ArchiveSchedule</text>
 <text x="135" y="583.3" font-size="14" text-anchor="middle" fill="#1e1e1e">KafkaEventSender (sends)</text>
 <text x="392" y="116" font-size="16" text-anchor="start" fill="#5c5f66">application: use cases and ports</text>
 <text x="470" y="157.3" font-size="14" text-anchor="middle" fill="#1e1e1e">ChargeService</text>
@@ -57,6 +58,7 @@
 <text x="470" y="209.3" font-size="14" text-anchor="middle" fill="#1e1e1e">OutboxPublisher</text>
 <text x="620" y="209.3" font-size="14" text-anchor="middle" fill="#1e1e1e">RequeueStuck</text>
 <text x="470" y="261.3" font-size="14" text-anchor="middle" fill="#1e1e1e">Replays</text>
+<text x="620" y="261.3" font-size="14" text-anchor="middle" fill="#1e1e1e">ArchiveSentEvents</text>
 <text x="400" y="314" font-size="14" text-anchor="start" fill="#5c5f66">Ports (interfaces):</text>
 <text x="470" y="350.3" font-size="14" text-anchor="middle" fill="#1e1e1e">Charges</text>
 <text x="620" y="350.3" font-size="14" text-anchor="middle" fill="#1e1e1e">Outbox</text>

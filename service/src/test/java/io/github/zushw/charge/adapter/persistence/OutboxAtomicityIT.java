@@ -82,5 +82,10 @@ class OutboxAtomicityIT {
         public void markFailed(UUID eventId, String error) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public int archivePublished(Instant sentBefore, int limit) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

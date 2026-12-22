@@ -60,6 +60,11 @@ charge:
     # A charge untouched for this long is announced again; longer than the longest wait.
     after: 30m
     period: 5m
+  archive:
+    # An event sent this long ago leaves the outbox for outbox_archive. Each round moves at most
+    # 1000, so 100 a second: 4 times the creations of the load test (docs/load/results.md).
+    after: 7d
+    period: 10s
   processing:
     # One thread reads each partition (the topics have 3). Measured in docs/load/results.md.
     threads: ${PROCESSING_THREADS:3}

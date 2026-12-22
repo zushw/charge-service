@@ -15,7 +15,8 @@ where c.status in ('PENDING', 'PROCESSING')
 
 select 'problems: charge with no event in the outbox' as what, count(*) as problems
 from charge c
-where not exists (select 1 from outbox o where o.charge_id = c.id);
+where not exists (select 1 from outbox o where o.charge_id = c.id)
+  and not exists (select 1 from outbox_archive a where a.charge_id = c.id);
 
 select 'problems: key that produced more than one charge' as what, count(*) as problems
 from (select client_id, idempotency_key from charge group by 1, 2 having count(*) > 1) d;
