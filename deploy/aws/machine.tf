@@ -37,9 +37,11 @@ resource "aws_instance" "machine" {
     cpu_credits = "standard"
   }
 
-  # The data lives on this disk: a newer system image must not replace the machine by itself.
+  # The data lives on this disk. A newer system image must not replace the machine by itself, and a
+  # changed start script would stop and start it without running: both reach only a machine made new
+  # with `-replace`, which reads them again.
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, user_data]
   }
 
   tags = { Name = var.name }

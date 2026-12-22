@@ -8,11 +8,28 @@ resource "aws_vpc" "this" {
   tags                 = { Name = var.name }
 }
 
+# Not every zone of a region offers every machine type: left to AWS, the subnet may land in one that
+# does not, and the machine is refused after the rest was created.
+data "aws_ec2_instance_type_offerings" "machine" {
+  location_type = "availability-zone"
+
+  filter {
+    name   = "instance-type"
+    values = [var.instance_type]
+  }
+}
+
 resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.this.id
   cidr_block              = "10.0.1.0/24"
   map_public_ip_on_launch = true
+  availability_zone       = sort(data.aws_ec2_instance_type_offerings.machine.locations)[0]
   tags                    = { Name = "${var.name}-public" }
+
+  # Moving the subnet replaces the machine and erases its data.
+  lifecycle {
+    ignore_changes = [availability_zone]
+  }
 }
 
 resource "aws_internet_gateway" "this" {

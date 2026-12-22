@@ -1,5 +1,8 @@
 # The AWS provider is simulated: no account, no credential, nothing created.
 mock_provider "aws" {
+  mock_data "aws_ec2_instance_type_offerings" {
+    defaults = { locations = ["us-east-1d", "us-east-1b"] }
+  }
   mock_data "aws_caller_identity" {
     defaults = { account_id = "111122223333" }
   }
@@ -30,6 +33,17 @@ run "the_machine_is_closed_and_costs_what_the_table_says" {
   assert {
     condition     = aws_instance.machine.metadata_options[0].http_tokens == "required" && aws_instance.machine.metadata_options[0].http_put_response_hop_limit == 1
     error_message = "a container could read the machine's credentials"
+  }
+
+  # Another group on the machine could open it, whatever the closed one says.
+  assert {
+    condition     = length(aws_instance.machine.vpc_security_group_ids) == 1 && contains(aws_instance.machine.vpc_security_group_ids, aws_security_group.machine.id)
+    error_message = "the machine wears another security group than the closed one"
+  }
+
+  assert {
+    condition     = aws_subnet.public.availability_zone == "us-east-1b"
+    error_message = "the subnet is not in a zone that offers the machine type"
   }
 
   assert {
