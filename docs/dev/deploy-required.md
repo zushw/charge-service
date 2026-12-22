@@ -89,7 +89,7 @@ decided on 2026-12-22 not to host the system.
 | **What to run** | nothing today: the API has no public address |
 | **Which** | a usage limit and TLS, neither of which exists |
 | **What breaks if it is forgotten** | anyone can create charges without bound; nothing warns |
-| **How to verify it ran** | `terraform test` still passes `nothing_reaches_the_machine_from_outside` while this is pending |
+| **How to verify it ran** | `terraform test` and `sh check.sh`, in `deploy/aws`, still pass while this is pending |
 | **Order** | before adding any inbound rule |
 
 ---

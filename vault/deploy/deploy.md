@@ -1,6 +1,6 @@
 ---
 tags: [area]
-last_verified_commit: 53cb89d
+last_verified_commit: 0c49956
 ---
 
 # Deploy: the local cluster, and AWS on paper
@@ -26,7 +26,7 @@ cluster so other pods reach it).
 
 `deploy/aws` describes in Terraform one `t4g.small` that runs PostgreSQL, Kafka, the fake provider and
 the service from its own `compose.yaml`, with no inbound rule; the API would be reached through the
-session tunnel. Its tests simulate the provider, so no account is needed; `compose.yaml` was run on a
+session tunnel. Its tests simulate the provider and `check.sh` covers what they cannot see, so no account is needed; `compose.yaml` was run on a
 developer computer, x86 only. Commands, cost and what was not checked: `deploy/aws/README.md`.
 Decision: ADR 1.10.0001.
 

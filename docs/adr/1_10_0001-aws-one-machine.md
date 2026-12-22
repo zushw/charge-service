@@ -37,6 +37,7 @@ applied without the owner's decision.
 **Where this is verified:**
 - `terraform test` in CI, with a simulated provider: no inbound rule, two secrets and two images only,
   credentials closed to containers, encrypted disk
+- `deploy/aws/check.sh` in CI: no rule or policy written apart, the one port on `127.0.0.1`
 - nothing verifies that `apply` works or that the machine starts: a known gap
 
 ## Alternatives refused

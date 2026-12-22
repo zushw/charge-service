@@ -17,16 +17,19 @@ would cost.
 ## What was checked, and what was not
 
 Checked, with no account: `terraform fmt -check`, `validate` and `test` (the AWS provider is
-simulated), CI repeats the three; `compose.yaml` started on a developer computer and charges went
-through; the start scripts pass `sh -n`.
+simulated) and `check.sh` (inbound rules, the role, the published port, `sh -n` on the start scripts),
+which CI repeats; `compose.yaml` started on a developer computer and charges went through.
 
 **Not checked:** `terraform plan` and `apply` against AWS; the start script on Amazon Linux; building
 and running the images for ARM; the session tunnel.
+
+Every command below that starts with `terraform` runs in this folder, `deploy/aws`.
 
 ```bash
 terraform init -backend=false
 terraform validate
 terraform test
+sh check.sh
 ```
 
 ## If it is ever applied
@@ -64,7 +67,11 @@ docker buildx build --platform linux/arm64 -f deploy/docker/service.Dockerfile -
 docker buildx build --platform linux/arm64 -f deploy/docker/provider.Dockerfile -t "$PROVIDER:latest" --push provider/target
 ```
 
-The machine tries again every minute until both are there.
+The machine tries again every minute until both are there. The same retry covers a download that
+failed on its first start. Go back to `deploy/aws` for the next steps.
+
+The names `charge-service` and `us-east-1` in these commands are the defaults of `variables.tf`; the
+two repositories keep their names whatever `name` is.
 
 **4. Add a client.** The `local` profile is off, so there is no key yet. Open a shell on the machine
 (`aws ssm start-session --region us-east-1 --target <instance_id>`) and run, keeping the key printed:
@@ -75,15 +82,15 @@ key=$(openssl rand -hex 32); echo "$key"
 sudo docker compose exec postgres psql -U charges -d charges -c "insert into api_client (id, name, api_key_hash) values (gen_random_uuid(), 'first', encode(sha256(convert_to('$key', 'UTF8')), 'hex'))"
 ```
 
-**5. Call it.** `terraform output tunnel` prints the command that puts the API on
+**5. Call it.** `terraform output -raw tunnel` prints the command that puts the API on
 `localhost:8080` of your computer; the routes and examples are those of the root `README.md`.
 
 **When something does not start:** on the machine, `sudo journalctl -u charge` and
 `/var/log/cloud-init-output.log`.
 
 **New images:** push them and run `sudo systemctl start charge`. A change to `compose.yaml` or
-`boot.sh.tftpl` reaches only a new machine (`terraform apply -replace=aws_instance.machine`), which
-**erases the data**.
+`boot.sh.tftpl` reaches only a new machine: a plain `apply` ignores it, on purpose, and
+`terraform apply -replace=aws_instance.machine` makes the new one, which **erases the data**.
 
 **Remove everything**, which also erases the data and the images; the two secrets are deleted by hand:
 
@@ -107,9 +114,9 @@ Per month of 730 hours, on demand, in US dollars, before taxes. Prices read on *
 | session tunnel to an EC2 machine | no charge | 0 | 0 | [Systems Manager pricing][ssm] |
 | **total** | | **18.41** | **30.68** | |
 
-In São Paulo the machine is 0.0268 or 0.0536 an hour and the disk 0.152 a GB-month: about **28**
-(small) or **47** (medium), with the other rows as above (image storage was read for N. Virginia
-only).
+In São Paulo the machine is 0.0268 or 0.0536 an hour ([EC2 price file][ec2sp]) and the disk 0.152 a
+GB-month ([EBS price file][ebs]): about **28** (small) or **47** (medium), with the other rows as above
+(image storage was read for N. Virginia only).
 
 The network, the role and the security group were not looked up as priced items. A new AWS account
 gets credits (up to 200 dollars, six months) that would cover this; see
@@ -118,6 +125,7 @@ gets credits (up to 200 dollars, six months) that would cover this; see
 A stopped machine does not bill its hours, but its disk and images still cost.
 
 [ec2]: https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20(N.%20Virginia)/Linux/index.json
+[ec2sp]: https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/South%20America%20(Sao%20Paulo)/Linux/index.json
 [ec2page]: https://aws.amazon.com/ec2/pricing/on-demand/
 [vpc]: https://aws.amazon.com/vpc/pricing/
 [ebs]: https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ebs.json
@@ -134,7 +142,8 @@ A stopped machine does not bill its hours, but its disk and images still cost.
 - **No Prometheus, Tempo or Grafana**; the numbers are at `localhost:8080/actuator/prometheus` through
   the tunnel.
 - **2 GB is tight.** The four containers used about 670 MiB after a few dozen charges on a developer computer. A `t4g.small`
-  in standard credit mode slows down to its baseline (20% of each processor) under a long load
+  in standard credit mode gets no launch credits: it starts at its baseline (20% of each processor), so
+  the first start is slow, and goes back to it when the credits it earned run out
   ([AWS](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html)):
   the load results of `docs/load/results.md` say nothing about this machine.
 - The proof that several copies lose and pay nothing twice is from the local cluster, not from here.

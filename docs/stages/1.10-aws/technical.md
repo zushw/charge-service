@@ -19,7 +19,7 @@ not to host it: nothing is applied.
 | 6 | CI checks the Terraform | done | see the log |
 | 7 | instructions and the cost table | done | see the log |
 | 8 | decision record and documents | done | see the log |
-| 9 | audit | pending | — |
+| 9 | audit | done | see the log |
 | 10 | documentation closing | pending | — |
 
 **Decisions closed after approval:** —
@@ -126,6 +126,13 @@ not on this one machine, and the instructions say so.
   `AmazonSSMManagedInstanceCore`, which lets the machine read every parameter of the account.
 - `[decision]` Held to standard CPU credits, so that a busy `t4g` is not billed beyond its price; a
   newer system image does not replace the machine by itself, which would erase its data.
+- `[finding]` Audit, clean-context pass: no blocker, 5 important and 9 minor. Fixed: tests green
+  with a wider role or a second security group; a subnet possibly in a zone without `t4g`; a failed
+  download on first start never retried; a plain apply restarting the machine without running a new
+  script; missing São Paulo sources; the published port and the scripts unchecked in CI; wrong or
+  incomplete commands in the instructions. Left: none.
+- `[finding]` The risk above says about 800 MB was measured; `deploy/README.md` adds up to 699 MiB.
+- `[deviation]` `deploy/aws/check.sh`, a file the plan did not list.
 - `[deviation]` A one-shot container gives Kafka its volume: without it the broker restarted for ever.
 - `[deviation]` The figure used against the managed services: Fargate ARM 1 processor and 2 GB,
   28.84 a month, plus the load balancer, 16.43 (N. Virginia, read 2026-12-22 on
