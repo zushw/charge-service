@@ -1,7 +1,9 @@
 # charge-service
 
-A charge service that never processes the same charge twice, under request retries, crashes halfway
-and messages delivered twice.
+An asynchronous charge processing service: idempotent REST API, transactional outbox, at-least-once
+delivery on Kafka with an idempotent consumer, and at most one charge at the provider, with retries,
+a dead letter topic and a circuit breaker. The same charge is never processed twice, under request
+retries, crashes halfway and messages delivered twice.
 
 [![CI](https://github.com/zushw/charge-service/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/zushw/charge-service/actions/workflows/ci.yml)
 
@@ -224,3 +226,7 @@ duplicated. The numbers, before and after the change they led to, are in
 ./mvnw test     # no Docker
 ./mvnw verify   # adds the integration tests, against real PostgreSQL and Kafka in Docker
 ```
+
+## License
+
+[MIT](LICENSE).
