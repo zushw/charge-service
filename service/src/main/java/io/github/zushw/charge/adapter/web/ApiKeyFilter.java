@@ -13,7 +13,10 @@ import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -30,6 +33,7 @@ class ApiKeyFilter extends OncePerRequestFilter {
     static final String CLIENT_ID = "charge.clientId";
     static final String OPERATOR = "charge.operator";
 
+    private static final Logger LOG = LoggerFactory.getLogger(ApiKeyFilter.class);
     private static final int SHORTEST_OPERATOR_KEY = 32;
 
     private static final String SCHEME = "Bearer ";
@@ -79,7 +83,13 @@ class ApiKeyFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
         boolean operator = isOperator(authorization);
-        var client = operator ? Optional.<UUID>empty() : clientOf(authorization);
+        Optional<UUID> client;
+        try {
+            client = operator ? Optional.empty() : clientOf(authorization);
+        } catch (DataAccessException e) {
+            refuseUnchecked(response, e);
+            return;
+        }
         if (!operator && client.isEmpty()) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
@@ -94,6 +104,22 @@ class ApiKeyFilter extends OncePerRequestFilter {
             request.setAttribute(CLIENT_ID, client.get());
         }
         chain.doFilter(request, response);
+    }
+
+    /** The key could not be checked, so nothing goes through. This runs before the error handler exists. */
+    private static void refuseUnchecked(HttpServletResponse response, DataAccessException failure)
+            throws IOException {
+        boolean away = DatabaseAway.is(failure);
+        LOG.warn("a key could not be checked", failure);
+        response.setStatus(away ? HttpServletResponse.SC_SERVICE_UNAVAILABLE
+                : HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        if (away) {
+            response.setHeader(HttpHeaders.RETRY_AFTER, DatabaseAway.RETRY_AFTER_SECONDS);
+        }
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.getWriter().write(away ? """
+                {"title":"Service Unavailable","status":503,"detail":"%s"}""".formatted(DatabaseAway.DETAIL) : """
+                {"title":"Internal Server Error","status":500}""");
     }
 
     /** Hashes are compared, in constant time: neither the length nor a prefix of the key leaks. */

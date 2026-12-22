@@ -53,11 +53,11 @@ class ApiDocsIT {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "post | /v1/charges                             | clientKey   | 201,400,401,403,409,415,422",
-            "get  | /v1/charges/{id}                        | clientKey   | 200,400,401,403,404",
-            "get  | /v1/operator/parked                     | operatorKey | 200,401,403",
-            "post | /v1/operator/parked/{chargeId}/replay   | operatorKey | 202,400,401,403,404",
-            "post | /v1/operator/parked/replay              | operatorKey | 202,401,403"})
+            "post | /v1/charges                             | clientKey   | 201,400,401,403,409,415,422,503",
+            "get  | /v1/charges/{id}                        | clientKey   | 200,400,401,403,404,503",
+            "get  | /v1/operator/parked                     | operatorKey | 200,401,403,503",
+            "post | /v1/operator/parked/{chargeId}/replay   | operatorKey | 202,400,401,403,404,503",
+            "post | /v1/operator/parked/replay              | operatorKey | 202,401,403,503"})
     void saysWhichKeyARouteTakesAndWhatItAnswers(String method, String path, String key, String statuses)
             throws Exception {
         var operation = "$.paths['" + path + "']." + method;

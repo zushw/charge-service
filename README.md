@@ -58,6 +58,7 @@ same, with nothing created.
 | `404` | no such charge for this client |
 | `409` | a request with the same key is still being processed; try again |
 | `422` | the key was already used with a different request |
+| `503` | the database cannot be reached; wait `Retry-After` and send the same request again |
 
 ## Events
 
