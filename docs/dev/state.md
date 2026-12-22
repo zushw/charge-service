@@ -10,9 +10,6 @@
 
 ## In flight
 
-Pushed, not yet merged: `chore/update-harness` brings the current harness, with delegation by Stage and
-the audit by criteria and risk. No Java changed.
-
 Merged into develop on 2026-12-22 (254f6fe): Stage 1.10, the deploy to AWS written in Terraform and never applied (zushw/charge-service#11); audited. Its plan: [`../stages/1.10-aws/technical.md`](../stages/1.10-aws/technical.md).
 
 Merged into develop on 2026-12-22 (144dd73): Stage 1.11, failures are visible and the central claim is
@@ -27,6 +24,9 @@ Merged into develop on 2026-12-20 (0efdb2f): Stage 1.7, the load test (zushw/cha
 Merged into develop on 2026-12-19 (b02dd31): Stage 1.6, metrics, traces and a dashboard (zushw/charge-service#6).
 
 Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider and its consumer (zushw/charge-service#4). Nothing is deployed.
+
+Pushed, not yet merged: `chore/update-harness` brings the current harness, with delegation by Stage and
+the audit by criteria and risk. No Java changed.
 
 ## Deploy obligations
 
