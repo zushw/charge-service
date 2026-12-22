@@ -1,5 +1,5 @@
-# The fake payment provider, unreliable on purpose: 5% of the charges get an error, a slow answer, a
-# decline, or money taken and the answer lost, the case that tempts a caller to charge twice.
+# The fake payment provider, unreliable on purpose: of the charges, 5% get an error, 5% a slow answer,
+# 5% a decline and 5% the money taken and the answer lost, which tempts a caller to charge twice.
 apiVersion: v1
 kind: Service
 metadata:
@@ -48,7 +48,7 @@ spec:
             # pod is another machine to it, so the cluster asks for every interface.
             - { name: PROVIDER_BIND_ADDRESS, value: "0.0.0.0" }
             - { name: JAVA_TOOL_OPTIONS, value: "-Xmx128m" }
-          # It has no health route (a GET answers 404), so the probe only asks whether the port is open.
+          # It has no health route, so the probe only asks whether the port is open.
           readinessProbe:
             tcpSocket: { port: 8081 }
             periodSeconds: 5

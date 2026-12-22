@@ -85,6 +85,6 @@ The topics have 3 partitions, so a fourth consumer would sit idle.
 
 - The provider is a fake that keeps its payments in memory.
 - Keys are fixed rows in a table; there is no way to create or revoke one through the API.
-- There is no rate limit and no alerting.
+- There is no rate limit. Alerts show on the Prometheus page of compose and are not sent anywhere.
 - Parked charges keep the status `PROCESSING`: whether money was taken is unknown until replayed.
 - Nothing is deployed; the cluster is local.

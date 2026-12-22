@@ -226,8 +226,8 @@ connection.
 | Every count of problems in `load/check.sql` | 0 |
 | Provider | 7,072 approved, 408 declined, asked to charge a recorded payment again: 0 |
 
-- **No charge was lost or paid twice:** both sides agree charge by charge in number, and the provider
-  was never asked for the same money twice.
+- **No charge was lost or paid twice:** the totals of the two sides agree (charges are not compared
+  one by one), and the provider was never asked for the same money twice.
 - The 7,480 charges are the 7,482 creations minus the 2 refused at the kill, which got an error.
 - The one charge left for 13 minutes finished on its own. That it was waiting on a retry topic, after
   failing several times, is an **inference** from the waits of `charge.retry.waits`, not looked up.

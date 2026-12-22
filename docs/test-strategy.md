@@ -17,8 +17,10 @@ wrong client, without a test failing?**
 | `./mvnw test` | the `*Test` classes: rules of money and charges, use cases over in-memory doubles, the provider client and the fake provider, the direction of the dependencies | JDK only |
 | `./mvnw verify` | the above and the `*IT` classes, against a real PostgreSQL and a real Kafka | Docker |
 
-No integration test replaces the database or the broker with a double: the promises rest on a unique
-constraint, an advisory lock, `for update skip locked` and Kafka's delivery.
+The promises rest on a unique constraint, an advisory lock, `for update skip locked` and Kafka's
+delivery, so their tests use the real ones. `DatabaseAwayIT` is the exception: it makes calls throw what
+an absent database throws, and kills one real connection in the middle of a creation; a server
+stopped for good was tried by hand only.
 
 ## What proves what
 

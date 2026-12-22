@@ -20,8 +20,8 @@ are what keep that from losing or doubling money.
 |---|---|
 | a repeated or concurrent request creates one charge | `ConcurrentRequestsIT`, against a real PostgreSQL |
 | the money is taken at most once, through lost answers and crashes | `ChargeProcessingIT`, `ProcessingCrashIT` |
-| no charge is lost when Kafka or the provider is away | `OutboxDeliveryIT`, `OutageIT`, `RetriesIT` |
-| all of it under load, with a copy of the service killed | 50 creations a second for 5 minutes on a local cluster: 7,480 charges, none lost, none paid twice as the provider counts it ([results](docs/load/results.md)) |
+| no charge is lost when Kafka or the provider is away | `KafkaPublishingIT`, `OutboxDeliveryIT`, `OutageIT`, `RetriesIT` |
+| all of it under load, with a copy of the service killed | 50 requests a second (about half of them creations) for 5 minutes on a local cluster: 7,480 charges, none lost, none paid twice as the provider counts it ([results](docs/load/results.md)) |
 
 The provider is a fake, and the "at most once" rests on it taking money once per charge id, as real
 providers do with an idempotency key. It is a study project: nothing is deployed. How it was built is
@@ -170,8 +170,8 @@ and search by `{ span.messaging.system = "kafka" }`: the request, the send, the 
 the provider and every retry hop are one trace. The numbers are also at
 <http://localhost:8080/actuator/prometheus>, with no key, and carry no charge, client or amount.
 
-Six alerts (service unreadable, provider down, charges parked, events piling up, database unreadable,
-a partition nobody reads) show at <http://localhost:9090/alerts>; none sends a message. Their tests:
+Seven alerts (service unreadable, provider down, charges parked, events piling up, database
+unreadable, Kafka unreadable, a partition nobody reads) show at <http://localhost:9090/alerts>; none sends a message. Their tests:
 
 ```bash
 docker run --rm -v "$PWD/observability:/rules:ro" -w /rules --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
@@ -206,7 +206,7 @@ not to keep anything. The result of the load run, with a copy killed in the midd
 
 ## Load test
 
-A k6 script in [`load/`](load/README.md) sends 50 creations a second for 5 minutes (with repeated keys
+A k6 script in [`load/`](load/README.md) sends 50 requests a second for 5 minutes (half creations, repeated keys
 and reads mixed in) and a set of queries asks the database afterwards whether anything was lost or
 duplicated. The numbers, before and after the change they led to, are in
 [`docs/load/results.md`](docs/load/results.md). The consumer of the charge topics reads with

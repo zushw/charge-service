@@ -25,7 +25,7 @@ Programs holding an API key of their own, and an operator with a separate key.
 A failure waits and is tried again; what is given up on is parked.
 
 **Operation.** An operator lists the parked charges and replays them. Metrics, traces, one dashboard
-and six alerts show what the service is doing (profile `observability` of `compose.yaml`).
+and seven alerts show what the service is doing (profile `observability` of `compose.yaml`).
 
 ## What it is not
 
@@ -35,5 +35,5 @@ runs on one machine, with compose or on a local k3d cluster with 2 to 3 copies o
 
 ## How far it was measured
 
-50 creations a second for 5 minutes, with repeated keys and reads mixed in, and on the cluster with a
+50 requests a second (about half of them creations, the rest repeated keys and reads) for 5 minutes, and on the cluster with a
 copy killed in the middle: [`load/results.md`](load/results.md).

@@ -46,7 +46,8 @@ file, select it once: `kubectl config use-context k3d-charge`.
 `deploy/docker/` has one Dockerfile for the service and one for the fake provider. Both start from
 `eclipse-temurin:21-jre`, pinned by digest (Docker Hub; 115,552,798 bytes as stored, 462 MB as `docker images` shows
 it), the same Temurin 21 that CI builds with, copy one jar and run it as the fixed user `10001`, never
-root; on the cluster the manifests also refuse root and drop every Linux capability. The service image has no profile and no key: everything comes in as environment variables.
+root; on the cluster the manifests of the service and of the fake provider also refuse root and drop every
+Linux capability (PostgreSQL, Kafka and k6 run as their images come). The service image has no profile and no key: everything comes in as environment variables.
 
 ```bash
 ./mvnw -DskipTests package
@@ -69,8 +70,8 @@ k3d cluster create charge --servers 1 --agents 0 --no-lb \
   --k3s-arg "--disable=traefik@server:0" --k3s-arg "--disable=servicelb@server:0" \
   --wait --timeout 300s
 curl -fsSLO https://github.com/kedacore/keda/releases/download/v2.21.2/keda-2.21.2.yaml
-echo "92f869dfbc7f028cdde5f976dc6d3851d746783c47c2f8f68d8ff689f97c89e0  keda-2.21.2.yaml" | sha256sum -c -
-kubectl apply --server-side -f keda-2.21.2.yaml
+echo "92f869dfbc7f028cdde5f976dc6d3851d746783c47c2f8f68d8ff689f97c89e0  keda-2.21.2.yaml" | sha256sum -c - &&
+  kubectl apply --server-side -f keda-2.21.2.yaml
 ```
 
 Traefik (an ingress) and servicelb (a load balancer) are switched off: nothing here uses them, and
@@ -195,8 +196,9 @@ The run that shows it, with all four changes:
 
 What this does not cover:
 
-- Nothing notices a partition that has an owner and is not read. The setting above removes the cause
-  seen here; a metric or an alert for it does not exist yet.
+- The setting above removes the cause seen here. Since Stage 1.11 the service also says how far each
+  partition has been read (`charge.queue.read`, `charge.queue.waiting`), and compose's Prometheus has
+  an alert for one that is not; the cluster runs no Prometheus, so nothing raises it there.
 
 - Messages already in a Kafka that loses its data are lost. The charges stay `PENDING` and the sweep
   announces them again after `charge.stuck.after` (30 minutes), at most 100 every 5 minutes.

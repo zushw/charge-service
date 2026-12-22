@@ -146,6 +146,16 @@ sleep 10; show $ID
 `202`, then `SUCCEEDED`. This needs a provider that is silent for one charge: with many charges failing
 together the circuit opens first, and they wait as in scenario 5.
 
+## 7. The alerts
+
+With `docker compose --profile observability up -d`, <http://localhost:9090/alerts> lists the seven
+alerts and which are firing: stop the fake provider during a scenario and `ProviderDown` turns on
+about 3 minutes later. Nothing is sent anywhere. Their tests, without waiting:
+
+```bash
+docker run --rm -v "$PWD/observability:/rules:ro" -w /rules --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
+```
+
 ## To finish
 
 ```bash
