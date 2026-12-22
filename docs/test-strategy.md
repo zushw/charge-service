@@ -1,72 +1,48 @@
 ---
-last_verified_commit: <hash>
+last_verified_commit: 1dec39a
 ---
 
-# Test strategy — ideal coverage and possible coverage
+# How the service is tested
 
-**Measured on:** YYYY-MM-DD · **Reference commit:** `<hash>` · **Branch:** `<integration>`
+**Written on:** 2026-12-21 · The measurement of the suite is [`test-baseline.json`](../test-baseline.json),
+written by `node tools/test-baseline.mjs --update`; no count is copied here.
 
-This document answers a specific question: **which test coverage keeps a change in one thing from
-breaking another in this repository?** It is not a request to "raise the percentage" — it is a
-request for a regression net. The two are not the same, and much of this document exists to keep
-them apart.
+The question the tests answer: **can a change charge someone twice, lose a charge or show it to the
+wrong client, without a test failing?**
 
-All numbers in §1 come from a real run of the suite, with the command beside each.
+## Two levels
 
----
-
-## Verdict
-
-> <One paragraph. Where the code is a pure function there tends to be a real test; where the code
-> is a **link** between modules — money crossing services, the tenant reaching the `where`, a JSON
-> blob several consumers read — there tends to be none. That is exactly where "changed one thing,
-> broke another" happens.>
-
----
-
-## 1. Measured state
-
-| Metric | Value |
-|---|---|
-| Suites | <n> (`node tools/test-baseline.mjs` — cite the file, not the number) |
-| Cases | <n> (idem) |
-| Time | ~<s> |
-| Statements / branches / functions / lines | <the coverage run's output> |
-| Files at 0% | <n of m> |
-
-### Surface to cover
-
-| Element | Count | Command |
+| Command | Runs | Needs |
 |---|---|---|
-| Entry points (controllers, handlers) | | |
-| Services | | |
-| Guards / middleware | | |
-| Schedulers / workers | | |
-| DTOs / schemas | | |
+| `./mvnw test` | the `*Test` classes: rules of money and charges, use cases over in-memory doubles, the provider client and the fake provider, the direction of the dependencies | JDK only |
+| `./mvnw verify` | the above and the `*IT` classes, against a real PostgreSQL and a real Kafka | Docker |
 
----
+No integration test replaces the database or the broker with a double: the promises rest on a unique
+constraint, an advisory lock, `for update skip locked` and Kafka's delivery.
 
-## 2. Risk zones — where a test pays for itself
+## What proves what
 
-| Zone | What lives there | The test that proves it |
+| Promise | Kind | Where |
 |---|---|---|
-| **A · Money** | formula, rounding, materialisation, reversal | `unit` on the formula + `int` on the chain |
-| **B · Isolation boundary** | every query that must be scoped | `tenant` matrix + `fitness` |
-| **C · Authorization** | who may call what | `authz` matrix + the fitness test pinning undeclared routes at zero |
-| **D · Contracts** | routes, shapes, payloads the consuming apps read | `contract` |
-| **E · Asynchronous work** | jobs, retries, idempotency | `worker` |
-| **F · Periphery** | CRUD with no rule of its own | does not pay — smoke at most |
+| a repeated or concurrent request creates one charge | concurrency | `ConcurrentRequestsIT`, `ChargeServiceTest` |
+| a charge and its event are saved together | integration | `OutboxAtomicityIT`, `OutboxDeliveryIT` |
+| the money is taken at most once, through lost answers and crashes | worker | `ChargeProcessingIT`, `ProcessingCrashIT` |
+| failures wait, are parked and are replayed; a provider that is down spends no attempt | worker | `RetriesIT`, `OutageIT`, `GiveUpIT` |
+| a client sees only its own charges; each key opens only its routes | authorization | `ApiKeyFilterIT`, `OperatorApiIT`, `ChargeApiIT` |
+| the message and the routes keep their shape | contract | `ChargeCreatedContractTest`, `ApiDocsIT` |
+| with the database away, callers are told to try again | integration | `DatabaseAwayIT` |
+| waiting messages nobody reads are visible | integration | `QueuePositionIT` |
+| each alert fires on its condition and only then | rules | `observability/alerts.test.yml` (`promtool`, run by CI) |
 
----
+## What no automatic test covers
 
-## 3. The vocabulary of test kinds
+- **Load, and losing a copy under load.** Run by hand on the cluster (`deploy/run-load.sh`, then
+  `deploy/check-run.sh`); results in [`load/results.md`](load/results.md).
+- **The manifests, the images and the shell scripts.** Their proof is that run.
+- **The dashboard**, checked by looking.
+- **A database that hangs** instead of refusing: not tried.
 
-`unit` · `int` · `authz` · `tenant` · `contract` · `fitness` · `worker` · `conc` · `jsonb` — the
-same words the business rules use in their *Test* column. Say which kinds are **possible today**
-and which depend on a database or a service the suite does not have.
+## The rule for a new test
 
----
-
-## 4. Waves
-
-<!-- The order in which coverage is built, by zone, with what each wave unblocks. -->
+It is seen failing before the code that satisfies it exists. Money, the keys, and whatever happens
+twice or halfway get a test; wiring does not get one of its own.

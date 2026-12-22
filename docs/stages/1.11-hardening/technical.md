@@ -21,7 +21,7 @@ this Stage merges, each of those is closed and has a proof.
 | 8 | containers and the KEDA manifest are pinned and restricted | done | see the log |
 | 9 | the load run on the cluster, and its results | done | see the log |
 | 10 | the project instructions give a command and a port that work | done | see the log |
-| 11 | README, test strategy, pending decisions, overview, test baseline | pending | — |
+| 11 | README, test strategy, pending decisions, overview, test baseline | done | see the log |
 | — | audit | pending | — |
 | — | documentation closing | pending | — |
 

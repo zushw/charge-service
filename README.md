@@ -3,10 +3,29 @@
 A charge service that never processes the same charge twice, under request retries, crashes halfway
 and messages delivered twice.
 
-**Status:** clients create and read charges, a repeated request creates nothing, every committed
-charge is taken to a fake, unreliable provider at most once, failures wait and retry, and what is
-given up on can be replayed, and metrics, traces and one dashboard show where each charge is. The plan is in
-[`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
+[![CI](https://github.com/zushw/charge-service/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/zushw/charge-service/actions/workflows/ci.yml)
+
+**Java 21 · Spring Boot 4 · PostgreSQL 17 · Apache Kafka · Resilience4j · Testcontainers ·
+Prometheus, Tempo, Grafana · Kubernetes (k3d) with KEDA**
+
+A client creates a charge over HTTP; the service takes it to a payment provider that fails on purpose.
+The transactional outbox, idempotency keys, retry topics, a dead letter topic and a circuit breaker
+are what keep that from losing or doubling money.
+
+![The service, who calls it and what it calls](docs/diagrams/01-context.svg)
+
+## What it promises, and where each promise is proven
+
+| Promise | Proof |
+|---|---|
+| a repeated or concurrent request creates one charge | `ConcurrentRequestsIT`, against a real PostgreSQL |
+| the money is taken at most once, through lost answers and crashes | `ChargeProcessingIT`, `ProcessingCrashIT` |
+| no charge is lost when Kafka or the provider is away | `OutboxDeliveryIT`, `OutageIT`, `RetriesIT` |
+| all of it under load, with a copy of the service killed | 50 creations a second for 5 minutes on a local cluster: 7,480 charges, none lost, none paid twice as the provider counts it ([results](docs/load/results.md)) |
+
+The provider is a fake, and the "at most once" rests on it taking money once per charge id, as real
+providers do with an idempotency key. It is a study project: nothing is deployed. How it was built is
+in [`docs/roadmap/step-1.md`](docs/roadmap/step-1.md).
 
 ## Understand it and try it
 
@@ -26,8 +45,19 @@ Needs JDK 21 and Docker. Two programs: the service and the fake provider.
 ```bash
 docker compose up -d
 ./mvnw -q -DskipTests package
+```
+
+Then one terminal for each program, and a third to call them:
+
+```bash
 java -jar provider/target/fake-provider-exec.jar
-java -jar service/target/charge-service.jar --spring.profiles.active=local   # in another terminal
+```
+
+```bash
+java -jar service/target/charge-service.jar --spring.profiles.active=local
+```
+
+```bash
 curl http://localhost:8080/actuator/health
 ```
 
@@ -140,6 +170,13 @@ and search by `{ span.messaging.system = "kafka" }`: the request, the send, the 
 the provider and every retry hop are one trace. The numbers are also at
 <http://localhost:8080/actuator/prometheus>, with no key, and carry no charge, client or amount.
 
+Six alerts (service unreadable, provider down, charges parked, events piling up, database unreadable,
+a partition nobody reads) show at <http://localhost:9090/alerts>; none sends a message. Their tests:
+
+```bash
+docker run --rm -v "$PWD/observability:/rules:ro" -w /rules --entrypoint promtool prom/prometheus:v3.5.0 test rules alerts.test.yml
+```
+
 Prometheus reaches the service as `host.docker.internal:8080`. Where that name does not lead to the
 host (a Docker engine inside WSL), start with `HOST_GATEWAY=<the host's address>`.
 
@@ -157,6 +194,7 @@ the traps found are in [`deploy/README.md`](deploy/README.md).
 sh deploy/build-images.sh         # the images charge-service:dev and fake-provider:dev
 sh deploy/cluster-up.sh           # cluster, KEDA, the system; waits until every pod is ready
 sh deploy/run-load.sh             # 50 a second for 5 minutes, one copy killed at the 150th second
+sh deploy/check-run.sh            # once drained: the database against what the provider recorded
 k3d cluster stop charge           # when done: frees the memory, keeps the state
 ```
 
