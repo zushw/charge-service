@@ -13,7 +13,7 @@ not to host it: nothing is applied.
 |---|---|---|---|
 | 1 | plan, roadmap row, state board | done | see the log |
 | 2 | Terraform: base, network and closed firewall | done | see the log |
-| 3 | Terraform: image registry and the machine's permissions | pending | — |
+| 3 | Terraform: image registry and the machine's permissions | done | see the log |
 | 4 | the containers the machine runs, tried on this computer | pending | — |
 | 5 | Terraform: the machine and what it does when it starts | pending | — |
 | 6 | CI checks the Terraform | pending | — |
