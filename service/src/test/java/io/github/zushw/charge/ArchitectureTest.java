@@ -20,13 +20,12 @@ class ArchitectureTest {
             .adapter("persistence", "..charge.adapter.persistence..")
             .adapter("messaging", "..charge.adapter.messaging..")
             .adapter("provider", "..charge.adapter.provider..")
-            // The layers fill up Stage by Stage.
+            // There are no domain services, a layer this rule expects by default.
             .withOptionalLayers(true);
 
     @ArchTest
     static final ArchRule DOMAIN_AND_APPLICATION_IGNORE_THE_FRAMEWORKS = noClasses()
             .that().resideInAnyPackage("..charge.domain..", "..charge.application..")
             .should().dependOnClassesThat().resideInAnyPackage(
-                    "org.springframework..", "jakarta.persistence..", "org.apache.kafka..")
-            .allowEmptyShould(true);
+                    "org.springframework..", "jakarta.persistence..", "org.apache.kafka..");
 }
