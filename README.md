@@ -21,7 +21,7 @@ Prometheus, Tempo, Grafana · Kubernetes (k3d) with KEDA**
 | a repeated or concurrent request creates one charge | `ConcurrentRequestsIT`, against a real PostgreSQL |
 | the money is taken at most once, through lost answers and crashes | `ChargeProcessingIT`, `ProcessingCrashIT` |
 | no charge is lost when Kafka or the provider is away | `KafkaPublishingIT`, `OutboxDeliveryIT`, `OutageIT`, `RetriesIT` |
-| all of it under load, with a copy of the service killed | 50 requests a second (about half of them creations) for 5 minutes on a local cluster: 7,480 charges, none lost, none paid twice as the provider counts it ([results](docs/load/results.md)) |
+| all of it under load, with a copy of the service killed | 100 requests a second (about half of them creations) for 5 minutes on a local cluster, 5% of the provider's answers lost: 14,990 charges, none lost, none paid twice, each one compared with the provider's record ([results](docs/load/results.md)) |
 
 The provider is a fake, and "at most once" rests on it taking money once per charge id, as real
 providers do with an idempotency key. This is a study project: nothing is deployed. What it leaves out

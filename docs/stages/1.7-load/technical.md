@@ -122,7 +122,7 @@ proves it (the run's check); the vault note; README; overview; state board; road
 - [decision] The optimisation is the number of consumer threads (3, one for each partition), chosen because the baseline showed one thread finishing about 500 charges a minute against 1500 arriving. It is a setting, `PROCESSING_THREADS`, so it is reversible; no record of decision.
 - [deviation] The goal on the clients' side was met by the baseline with a wide margin, so the optimisation targeted the backlog of unfinished charges, as the plan's risk section said it would.
 - [deviation] A new environment variable, `PROCESSING_THREADS`, with a default of 3; it is in the configuration, `.env.example` and the README.
-- [finding] The p99 of the clients' answers rose from 28.4 to 57.1 ms with three threads on the same machine; one run each, so it is recorded and not explained further.
+- [finding] The p99 of the clients' answers rose from 28.4 to 57.1 ms with three threads on the same machine; one run each, so it was recorded and not explained further. Explained on 2026-12-23: the p99 of this machine moves with how long the database waits for the disk at each `COMMIT`, and the maxima above one second are its clock ([`results.md`](../../load/results.md)).
 - [finding] More throughput than three partitions allow needs more partitions: a change of topic left for a later decision.
 - [finding] The Docker client of this machine drops a container's output; the k6 summary is also written to a file.
 - [finding] The build cannot overwrite a jar that a running service holds, on Windows: stop the service and the provider before `./mvnw verify`.

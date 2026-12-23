@@ -1,6 +1,6 @@
 ---
 status: active
-updated_at: 2026-12-20
+updated_at: 2026-12-23
 ---
 
 # Load test results
@@ -8,6 +8,54 @@ updated_at: 2026-12-20
 Numbers from one machine that also runs the rest of the owner's work, so the difference between two
 runs is the evidence, not the absolute figure. The script, the commands and the check are in
 [`../../load/README.md`](../../load/README.md).
+
+## The isolated answers above one second are the clock, not the service (found 2026-12-23)
+
+Each run below has a `max` between 1.0 and 3.4 seconds, on one to four isolated requests, beside a p99
+of tens of milliseconds. (Run C is another case: many of its requests were slow, and it has
+[its own section](#the-run-with-a-p99-of-1210-ms-run-c-2026-12-23).) **Those requests were not slow.** k6 takes a duration as the difference between
+two readings of the wall clock (`now()` returns `time.Now().UnixNano()`,
+[`tracer.go`, k6 v1.1.0](https://github.com/grafana/k6/blob/v1.1.0/lib/netext/httpext/tracer.go)), and
+the wall clock of the Linux where k6 runs is pushed forward about twice a minute. The request in flight
+at that moment gains the size of the push.
+
+Two programs set that clock, each from another source:
+
+1. WSL starts `chronyd`, which follows the clock of Windows
+   ([`StartTimeSyncAgent`, WSL 2.6.1](https://github.com/microsoft/WSL/blob/2.6.1/src/linux/init/main.cpp)).
+2. Ubuntu runs `systemd-timesyncd`, which follows the internet. Ubuntu's own page on WSL says to disable
+   it because the two
+   [can conflict and skew the clock](https://ubuntu.com/wsl/docs/stable/explanation/time-sync/).
+
+The Windows clock of this machine was 3.3 seconds behind the internet (`w32tm /stripchart`). So `chronyd`
+slows the Linux clock by one twelfth, [its default limit](https://chrony-project.org/doc/4.5/chrony.conf.html)
+(`maxslewrate`), to fall back to Windows, and `timesyncd` steps it forward to the internet, over and over.
+The kernel shows the brake: its tick was 9,167 instead of 10,000. (That it is `chronyd` that sets the tick
+is an inference from the exact value: the process runs outside the distributions and was not seen.)
+
+What was measured:
+
+| | |
+|---|---|
+| Linux clock against Windows for 48 s | Linux counted 44.01 s (0.9167, eleven twelfths); the raw processor counter counted 48.01 s |
+| Steps of the wall clock during a 70 s run at 50 a second | +1,859, +1,844 and +1,847 ms |
+| The answers over 1 s that k6 reported in that run | 1,900, 1,885, 1,882 and 1,855 ms, each ending within 5 ms of a step |
+| The slowest answer of that run by the service's own timer | 492 ms |
+| A run at 100 a second with the clocks still in conflict | largest step +3,360 ms, k6's max 3,358.5 ms, the service's slowest 466 ms |
+| **The conflict removed** (Windows synchronised, `timesyncd` off) | no step in 48 s, and Linux counts the seconds Windows counts |
+| Seven runs after that (six at 50 a second, one at 100) | k6 reports exactly 50.0 and 100.0 a second; the largest max is 421.5 ms |
+
+How to read the tables, then:
+
+- **A `max` from k6 in a run before the fix says nothing about the service.** The median, p95 and p99 stand: one to
+  four requests in 15,000 do not move them.
+- **The machine ran a little slower than asked.** With the brake on, a run of "100 a second for 5 minutes"
+  is 91.7 a second for 5 minutes 27 seconds of real time, and k6 did report 91.6. That is also why the
+  runs at 50 show 46 to 48 a second.
+- **Durations read a little short,** by up to one twelfth, on the service's own timer too.
+- For the runs before 2026-12-23 this is an inference, since their raw data is gone. It fits: the rate k6
+  reported gives the time the steps added, and one step in every 32 seconds or so then predicts 1,208, 1,631,
+  1,418, 1,137 and 2,211 ms, where the maxima were 1,170, 1,726, 1,285, 1,239 and 2,426.
 
 ## Setup (both runs)
 
@@ -83,11 +131,14 @@ only change in the service is `PROCESSING_THREADS=3` (task 4, commit `1c98139`).
   1000 charges a minute.
 - The goal (99% under 500 ms, under 1% failures) was met in both runs; it was never the limit. The
   clients' p99 rose from 28.4 ms to 57.1 ms in these two runs. That gap was not explained when it was
-  written, and the next section re-measured it: the thread count does not cost latency.
+  written, and the next section re-measured it: the thread count does not cost latency. What moves the p99
+  from run to run was measured on 2026-12-23: the database waiting for the disk
+  ([below](#what-moves-the-p99-from-run-to-run-2026-12-23)).
 - The last charge to finish in the second run was not stuck: it had failed three times (the provider
   fails 5% and answers slowly 5% of the time) and waited the 10 minutes the configuration gives its
   fourth attempt. In the first run the same kind of charge finished earlier by chance.
-- What is not shown: a rate above 50 a second, a second instance of the service, a cache. The
+- What these two runs do not show: a rate above 50 a second and a second instance of the service (both came
+  later, [below](#100-requests-a-second-with-the-same-crash-2026-12-23)), and a cache. The
   consumer is still bound by the provider's 5-second slow answers and by three partitions; more
   throughput would need more partitions, which is a change of topic for a later decision.
 
@@ -113,14 +164,18 @@ the answers can be cut by kind and by 30-second window.
   for a database connection (`hikaricp_connections_pending` was 0 in every sample of every run; at
   most 3 of the connections in use), garbage-collection pauses (the longest was 6 ms), the service's
   own CPU (3.4% to 3.8% of the machine) and the CPU of the whole machine (15% to 22%).
-- **What is not explained:** the single reading of 57.1 ms. It was a 5-minute run, with Prometheus
+- **What was not explained when this was written:** the single reading of 57.1 ms. It was a 5-minute run, with Prometheus
   running beside it (the re-measurement ran without it), on a machine that also runs the owner's other
   work; the load on the machine was not recorded then, so the cause cannot be named. This measurement
-  shows that three threads are not it (inference: two runs per setting, not a proof).
+  shows that three threads are not it (inference: two runs per setting, not a proof). The wait that moves
+  the p99 on this machine has since been measured, and it is the disk
+  ([below](#what-moves-the-p99-from-run-to-run-2026-12-23)); that it was also what happened in that one run
+  is an inference, since its data is gone.
 - **The slowest answers are isolated creates of 1.0 to 1.7 seconds**, 1 to 4 in each run of 9000
   requests, with 1 or with 3 threads, and also in the first two runs (max 1169.6 and 1725.8 ms). They
-  are one request in about 3000, so they set the max and not the p99. Their cause is not known and
-  was not searched for.
+  are one request in about 3000, so they set the max and not the p99. Their cause was not known when this
+  was written; it was found on 2026-12-23 and is the clock of the machine, not the service (see
+  [the section above](#the-isolated-answers-above-one-second-are-the-clock-not-the-service-found-2026-12-23)).
 
 **On the cache.** The plan says a cache enters only if the measurement justifies it. Reads were
 answered with a median of 6 ms and the database was not the limit, so none was added.
@@ -168,7 +223,8 @@ Reading it:
   for 4,124. The API answers did not depend on it: p99 under 53 ms in both runs, goal 500 ms.
 - **The p99 is not compared with the 28.4 ms above.** The earlier runs have the service on Windows and
   the generator in another container; here everything shares the 4 cores of the Ubuntu engine. The
-  unexplained single answers over 1 second (max 1285 and 1239 ms) are the same as in the earlier runs.
+  single answers over 1 second (max 1285 and 1239 ms), unexplained when this was written, are the same as
+  in the earlier runs: steps of the machine's clock.
 - **Memory.** Used by the cluster at the end of run B: 2 service pods at 340 and 379 MiB, Kafka 278,
   PostgreSQL 103, provider 75 (`kubectl top`). The limit of 768 MiB for a service pod has never been
   reached (highest 409 MiB, in the burst of 3,000).
@@ -192,8 +248,10 @@ row on one cluster:
 | Every count of problems in `load/check.sql` | 0 | 0 | 0 |
 
 - **Run C missed the p99 goal of 500 ms.** `cluster-up.sh` had restarted the service and the provider
-  22 seconds before. The later runs, on the same processes, came back to 48 and 14 ms. That the cause
-  is the two Java programs warming up is an **inference** from those three runs.
+  just before (the copy was 22 seconds old, and the load did not wait). The later runs, on the same processes,
+  came back to 48 and 14 ms. That the cause was the two Java programs warming up was an **inference** from
+  those three runs, and it was wrong: see
+  [what was tried on 2026-12-23](#the-run-with-a-p99-of-1210-ms-run-c-2026-12-23).
 - **Runs D and E failed 3% of the requests**, above the 1% goal. A warmed-up copy kept up with the load
   alone (in run E no charge waited, and the lag KEDA read stayed at 0, until the crash), so there was
   only one copy when it was killed, and nothing answered until it came back. No charge was lost or
@@ -229,5 +287,85 @@ connection.
 - **No charge was lost or paid twice:** the totals of the two sides agree (charges are not compared
   one by one), and the provider was never asked for the same money twice.
 - The 7,480 charges are the 7,482 creations minus the 2 refused at the kill, which got an error.
-- The one charge left for 13 minutes finished on its own. That it was waiting on a retry topic, after
-  failing several times, is an **inference** from the waits of `charge.retry.waits`, not looked up.
+- The one charge left for 13 minutes finished on its own. It was waiting on a retry topic after failing
+  several times: an **inference** when it was written, from the waits of `charge.retry.waits`. The same
+  wait was looked up in the log of the run below.
+
+## 100 requests a second, with the same crash (2026-12-23)
+
+The same load, crash (SIGKILL to one service copy at the 150th second) and 5% of lost answers, at twice the
+rate, with the clock of the machine put right first. The database and the provider started empty, and the
+service 90 seconds before the load. `RATE=100 sh deploy/run-load.sh`, then `sh deploy/check-run.sh`.
+
+| | |
+|---|---|
+| Requests | 30,000 (100.0 a second for 5 minutes); 14,994 creations, 6,062 repeated keys, 8,944 reads |
+| Failed requests | 0.01% (4 creations, `connection refused`, within a second of the kill) |
+| Duration median / p95 / p99 / max (ms), k6 | 3.8 / 15.2 / 34.4 / 421.5 |
+| The same on the service's own timer (29,996 answers) | 3.5 / 14.1 / 30.1 / 421 |
+| Dropped by the generator | 0 |
+| Copies when one was killed | 3 of 3 |
+| Unfinished when the load ended | 9,816; 0 after 12 minutes 9 seconds |
+| Charges | 14,990: 14,194 `SUCCEEDED`, 796 `FAILED`, 0 parked |
+| Every count of problems in `load/check.sql` | 0 |
+| Provider | 14,194 approved, 796 declined, asked to charge a recorded payment again: 0 |
+| Each charge compared with the provider's record of it | 14,990 of 14,990 agree |
+
+- **No charge was lost or paid twice,** and this time each charge was compared with the payment the provider
+  recorded for it (`GET /payments/{charge id}`), not only the totals.
+- The 14,990 charges are the 14,994 creations minus the 4 refused at the kill, which got an error and no charge.
+- **The API had room, the processing did not.** About 50 charges a second arrive and three copies with one
+  thread each finish about 17, so two thirds of the work was still waiting when the load ended. That is
+  the limit already found at 50 a second; it delays the result of a charge and loses none.
+- **What the last charge was waiting for** was looked up in the log this time, on a first run the same day at the
+  same rate (30,001 requests, 23 refused at the kill, 14,977 charges, all agreeing with the provider): the last
+  one failed four times with a 503 from the provider, 5 s, 32 s and 2 min 3 s apart, and finished on the fifth
+  attempt after the 10-minute wait. Those are the waits of `charge.retry.waits`.
+- One minute of the run is slower than the rest: p99 of 82 and 88 ms in the first and second 30 seconds, then
+  14 to 20 ms. The third copy starts in that minute, on the same 4 cores.
+
+## What moves the p99 from run to run (2026-12-23)
+
+**The database waiting for the disk at each COMMIT.** The same processes, warm, 60 seconds at 50 a second, four
+times, changing only whether PostgreSQL waits for the disk (`synchronous_commit`), with every statement over
+20 ms logged:
+
+| Run | Waits for the disk | p50 / p95 / p99 (ms), service's timer | Statements over 20 ms |
+|---|---|---|---|
+| 1 | yes | 3.8 / 17.2 / 22.4 | 21, all `COMMIT` |
+| 2 | no | 2.1 / 5.1 / 8.7 | 0 |
+| 3 | yes | 3.4 / 8.4 / 13.2 | 3, all `COMMIT` |
+| 4 | no | 2.2 / 5.4 / 7.3 | 0 |
+
+With the wait on, two runs of the same thing differ by 9 ms at the p99, because the disk is shared with the rest of
+the machine. **The setting stays on:** without the wait, a crash of the database can lose a charge the client was
+already told about, which is the one thing this service promises not to do
+([PostgreSQL, asynchronous commit](https://www.postgresql.org/docs/17/wal-async-commit.html)).
+
+## The run with a p99 of 1,210 ms (run C, 2026-12-23)
+
+**What makes the service answer like that is the machine being short of processor.** Run C had a median of 11 ms, a
+p95 of 253, a p99 of 1,210 and 55 requests the generator could not send in time. Each condition of that run
+was repeated, at 50 a second for 60 to 90 seconds, and only one brings that picture back:
+
+| Condition | median / p99 (ms), k6 | Dropped |
+|---|---|---|
+| Two copies, 22 s after a restart | 5.2 / 37.5 | 0 |
+| The same processes, warm | 4.6 / 26.2 | 0 |
+| One copy only, 22 s after a restart, two more starting during the load | 4.2 / 32.2 | 0 |
+| All that came before run C, in order: build, tests, images, `cluster-up.sh`, load with no wait | 4.3 / 29.5 | 0 |
+| The same from the images on, with the code of that night (`0e3cc01`) | 4.2 / 28.1 | 0 |
+| Another program writing to the disk all the time | 13.1 / 87.3 | 0 |
+| **Other programs using the processor** | **108.8 / 2,742.7** | **132** |
+| Other programs using the processor and the disk | 79.3 / 1,201.6 | 0 |
+
+- "Other programs" were 8 busy loops on the 4 cores the cluster has, with the load test of another project running
+  beside them for most of the time, so the two last rows show the effect and not its exact size.
+- Warming up is real and small: 80 ms at the p99 in the first 10 seconds after a restart, 25 ms afterwards (the
+  service's own timer).
+- **What was using the processor during run C is not in any record.** The events of Windows and the commands of
+  the other work on this machine were searched for those minutes and show nothing heavy. So the mechanism is measured, and
+  that it is what happened to run C is an **inference**: it is the only condition tried that gives it. Its
+  median, lower than in the two last rows, fits a machine that was busy for part of the 5 minutes.
+- The crash is not it either: the run at 100 a second above had the same SIGKILL and a p99 of 34 ms.
+- A load run on this machine says nothing about latency unless the machine is idle.

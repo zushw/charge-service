@@ -62,7 +62,7 @@ charge:
     period: 5m
   archive:
     # An event sent this long ago leaves the outbox for outbox_archive. Each round moves at most
-    # 1000, so 100 a second: 4 times the creations of the load test (docs/load/results.md).
+    # 1000, so 100 a second: twice the creations of the heaviest load test (docs/load/results.md).
     after: 7d
     period: 10s
   processing:

@@ -164,11 +164,10 @@ charges took about 7.5 minutes to drain (6 to 7 a second).
 
 Three traps found on the way:
 
-- **The operator and Kafka come up in any order, and a refused connection seems to be remembered.** KEDA tried
-  Kafka while it was restarting and kept the failed state: for 7.5 minutes the first burst saw `1/1`
-  copies while the work piled up. Restarting the operator
-  (`kubectl -n keda delete pod -l app=keda-operator`) cleared it. `cluster-up.sh` now waits for KEDA
-  before it applies anything, but it does not wait for Kafka to be ready before KEDA first asks.
+- **For 7.5 minutes the first burst saw `1/1` copies while the work piled up.** The operator's log had a refused
+  connection from the moment Kafka was recreated, and restarting the operator was followed by the recovery, so
+  it looked as if the operator remembered the failure. It does not: see the end of the next section, which
+  also has the cause that was reproduced, a topic that came back with one partition.
 - **The lag is read by the autoscaler under another name.** The object is `keda-hpa-charge-service`, and
   the number it uses can be read with
   `kubectl get --raw "/apis/external.metrics.k8s.io/v1beta1/namespaces/charge/s0-kafka-charge-created?labelSelector=scaledobject.keda.sh%2Fname%3Dcharge-service"`.
@@ -204,9 +203,15 @@ What this does not cover:
 
 - Messages already in a Kafka that loses its data are lost. The charges stay `PENDING` and the sweep
   announces them again after `charge.stuck.after` (30 minutes), at most 100 every 5 minutes.
-- The first burst of task 4, when the autoscaler stayed at one copy for 7.5 minutes with a
-  `connection refused` in the operator's log, was not reproduced apart from the one-partition cause.
-  If it happens, restarting the operator (`kubectl -n keda delete pod -l app=keda-operator`) cleared it.
+- **The autoscaler that stayed at one copy for 7.5 minutes** (first burst of task 4). Two explanations were tried:
+  - A topic with one partition gives exactly that, and was reproduced (first row of the table).
+  - The operator holding on to a refused connection does not happen. On 2026-12-23 Kafka was taken away four times
+    (pod deleted twice, process killed once, and scaled to 0 with the operator itself started meanwhile). Each time
+    KEDA stopped answering, and answered again by itself 1 to 16 s after Kafka was back.
+
+  What the log of that day said is then what it means: nothing was listening at Kafka's address while it was being
+  recreated. Restarting the operator that day was followed by the recovery; the partitions were not
+  read at that moment, so that the topic got its three in those same minutes is an **inference**.
 
 **Never fewer than 2 copies (decided 2026-12-21).** With a floor of 1, a warmed-up copy carried 50
 requests a second alone, so the one that was killed was the only one and 3% of the requests failed
