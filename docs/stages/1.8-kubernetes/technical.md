@@ -244,7 +244,9 @@ Proposed here, locked by the approval of this plan:
   "A Kafka recreated without its data". The 333 charges first looked lost ("Kafka took them as
   duplicates"); that guess was wrong: restarting the copy that owned partition 1 finished them.
 - `[finding]` (task 12) The 7.5 minutes at one copy was not reproduced apart from the one-partition
-  cause; the `connection refused` the operator logged that day stays unexplained.
+  cause. The `connection refused` the operator logged that day was unexplained here; Kafka was being
+  recreated at that moment, and on 2026-12-23 the operator was tried four times with Kafka away: it does not
+  hold on to the failure (`deploy/README.md`, "What this does not cover").
 - `[deviation]` (task 9) The fix was written before the case was seen red; the old body was put back
   for one run, which failed (1 call, 3 expected), and then the fix was restored.
 - `[finding]` (task 12) One proof run was thrown away: the cluster had stopped with the Ubuntu of WSL,

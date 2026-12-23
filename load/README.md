@@ -24,6 +24,17 @@ The full run of the Stage (50 a second for 5 minutes) is the same command with `
 With a Windows Docker client talking to an engine inside WSL (this project's development machine),
 the volume path is the engine's: `-v /mnt/c/<path to the repository>/load:/load`.
 
+**Do not trust a `max` from k6 inside WSL.** k6 measures with the wall clock, and two programs may be setting
+that clock against each other; the request in flight when it steps gains the size of the step (1 to 3 seconds
+here, [measured](../docs/load/results.md)). Before a run, bring the Windows clock up to date and keep one
+program in charge of the Linux one (`systemctl disable --now systemd-timesyncd`, as
+[Ubuntu advises](https://ubuntu.com/wsl/docs/stable/explanation/time-sync/)). For the slowest answers use the
+service's own timer, which a step does not touch: `SERVER_TOMCAT_ACCESSLOG_ENABLED=true` with `%D` in
+`SERVER_TOMCAT_ACCESSLOG_PATTERN`.
+
+**Run it on an idle machine.** With other programs on the same cores the p99 went from 26 ms to more than a second
+([measured](../docs/load/results.md)); "dropped iterations" above 0 is the sign.
+
 After a run, give the database a minute to drain, then ask it three questions (each answer is zero):
 
 ```bash

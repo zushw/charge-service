@@ -1,12 +1,13 @@
 #!/bin/sh
-# Runs the load of Stage 1.7 (50 charges a second for 5 minutes, load/charges.js) from a Job inside the
-# cluster, and takes one service copy away in the middle (after $KILL_AT seconds, default 150):
+# Runs the load of Stage 1.7 ($RATE requests a second, 50 by default, for 5 minutes, load/charges.js) from
+# a Job inside the cluster, and takes one service copy away in the middle (after $KILL_AT seconds, default 150):
 # KILL=crash kills its process with SIGKILL (the default); KILL=delete deletes the pod by force.
 # Writes the k6 summary to the standard output when it ends. Needs the cluster up (deploy/cluster-up.sh).
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
 KILL_AT=${KILL_AT:-150}
 KILL=${KILL:-crash}
+RATE=${RATE:-50}
 node=k3d-charge-server-0
 # This cluster and no other, whatever context is selected.
 kubectl() { command kubectl --context k3d-charge "$@"; }
@@ -23,7 +24,7 @@ fi
 
 kubectl -n charge delete job k6 --ignore-not-found >/dev/null
 kubectl -n charge create configmap k6-script --from-file="$root/load/charges.js" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-kubectl apply -f "$root/deploy/load/k6-job.yaml" >/dev/null
+sed "s/name: RATE, value: \"50\"/name: RATE, value: \"$RATE\"/" "$root/deploy/load/k6-job.yaml" | kubectl apply -f - >/dev/null
 echo "load started at $(date +%H:%M:%S)"
 
 sleep "$KILL_AT"
