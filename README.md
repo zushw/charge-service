@@ -7,7 +7,7 @@ die halfway and messages may arrive twice.
 It does that with an idempotent REST API, a transactional outbox, at-least-once delivery on Kafka, an
 idempotent consumer, retry topics, a dead letter topic and a circuit breaker.
 
-[![CI](https://github.com/zushw/charge-service/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/zushw/charge-service/actions/workflows/ci.yml)
+[![CI](https://github.com/zushw/charge-service/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zushw/charge-service/actions/workflows/ci.yml)
 
 **Java 21 · Spring Boot 4 · PostgreSQL 17 · Apache Kafka · Resilience4j · Testcontainers ·
 Prometheus, Tempo, Grafana · Kubernetes (k3d) with KEDA**

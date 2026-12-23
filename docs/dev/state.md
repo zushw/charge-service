@@ -31,6 +31,9 @@ Merged into develop on 2026-12-17 (97739af): Stage 1.4, the unreliable provider 
 Merged into develop on 2026-12-22 (ab92cb0): the current harness, with delegation by Stage and
 the audit by criteria and risk (zushw/charge-service#13). No Java changed.
 
+On `main` since 2026-12-22 (1dd6496): the first complete version, with everything listed above
+(zushw/charge-service#16). The repository is public, and `main` and `develop` are protected.
+
 ## Deploy obligations
 
 <!-- Pointer only: the list is docs/dev/deploy-required.md. Say here how many are pending and which

@@ -125,7 +125,11 @@ divergence between the two already has a name, it is a `DEFECT` rule, and it is 
 - Money is `BigDecimal` in Java and `numeric(19,4)` in the database. `Money` refuses an amount that is
   not a decimal string with the places of its currency (`MoneyTest`).
 - No deploy. A push to `main` publishes nothing.
-- Branch protection: none. The branch rules are an agreement.
+- Branch protection: a GitHub ruleset on `main` and `develop`, with no exception for the owner. A change
+  enters by pull request with `./mvnw verify` and `terraform checks` green; nobody deletes the two
+  branches or rewrites their history. The documentation check is not required, because its workflow does
+  not run on every pull request. To read it: `gh api repos/zushw/charge-service/rules/branches/main`.
+- The default branch on GitHub is `main`, so a pull request has to name `develop` as its base.
 
 ---
 
