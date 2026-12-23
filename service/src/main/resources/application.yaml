@@ -1,0 +1,116 @@
+spring:
+  application:
+    name: charge-service
+  datasource:
+    # No defaults on purpose: a missing variable stops the start instead of reaching a wrong database.
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      # A request that cannot get a connection is told to try again instead of waiting 30 s.
+      connection-timeout: 3000
+      # Under the wait above, so that testing a dead connection cannot outlast it.
+      validation-timeout: 2000
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      # A row is marked as published only after every in-sync replica has the message.
+      acks: all
+      properties:
+        enable.idempotence: true
+        # Short: rows stay locked while a send is waiting.
+        max.block.ms: 3000
+        request.timeout.ms: 3000
+        delivery.timeout.ms: 5000
+        linger.ms: 0
+    # Each send and each receive becomes a span, so one charge is one trace across Kafka.
+    template:
+      observation-enabled: true
+    listener:
+      observation-enabled: true
+      # One thread reads each partition (the topics have 3); the retry topics take the same number.
+      concurrency: ${PROCESSING_THREADS:3}
+    consumer:
+      group-id: charge-service
+      # A group that has never read starts at the beginning: nothing announced is skipped.
+      auto-offset-reset: earliest
+      # Each message waits for the provider, so few are taken at a time.
+      max-poll-records: 10
+      properties:
+        # How often a consumer refreshes what it knows of the cluster; the default is 5 minutes. A
+        # consumer given a partition that appeared after it started cannot find where to read from,
+        # gives up after 60 seconds and drops it while Kafka still counts it as the owner. Ten seconds
+        # puts the refresh well inside those 60 (ConsumerMetadataTest).
+        metadata.max.age.ms: 10000
+    admin:
+      operation-timeout: 3s
+      properties:
+        request.timeout.ms: 3000
+        default.api.timeout.ms: 3000
+
+charge:
+  operator:
+    api-key: ${OPERATOR_API_KEY}
+  provider:
+    url: ${PROVIDER_URL}
+    timeout: 2s
+    # How long it is left alone once taken as down.
+    pause: 30s
+  stuck:
+    # A charge untouched for this long is announced again; longer than the longest wait.
+    after: 30m
+    period: 5m
+  archive:
+    # An event sent this long ago leaves the outbox for outbox_archive. Each round moves at most
+    # 1000, so 100 a second: 4 times the creations of the load test (docs/load/results.md).
+    after: 7d
+    period: 10s
+  processing:
+    # One thread reads each partition (the topics have 3). Measured in docs/load/results.md.
+    threads: ${PROCESSING_THREADS:3}
+    # A message held up only because the provider is unavailable is given up on, and its charge
+    # parked, after this long. It counts from the arrival of the message at the topic it is in.
+    give-up-after: 1h
+  retry:
+    # One retry topic for each; about an hour in all.
+    waits: 5s,30s,2m,10m,20m,25m
+
+springdoc:
+  # The route contract and its screen are read without a key, so they are off unless switched on.
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+  # Each route names its own errors; otherwise every route would claim those of the error handler.
+  override-with-generic-response: false
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+management:
+  # Traces are exported only when asked (the observability compose profile and the setting below);
+  # without a collector the exporters would complain in the log.
+  tracing:
+    export:
+      otlp:
+        enabled: false
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  endpoints:
+    web:
+      exposure:
+        # The numbers carry no charge, client or amount: only counts and times.
+        include: health,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

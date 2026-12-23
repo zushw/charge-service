@@ -1,0 +1,41 @@
+# The number of service copies follows the work waiting in Kafka, between 2 and 3 (KEDA 2.21,
+# https://keda.sh/docs/2.21/scalers/apache-kafka/).
+#
+# - The floor of 2 is for the API, not for the queue: a warmed-up copy carries the test load alone, so
+#   with a floor of 1 the copy that dies is the only one, and nothing answers until it is back (3% of the
+#   requests of a 5-minute run failed, docs/load/results.md, runs D and E).
+# - Only `charge.created` is measured. The retry topics hold messages that wait on purpose, from 5
+#   seconds to 25 minutes; counting them would add copies for work that is not due yet.
+# - The ceiling of 3 is the topic's partitions: the scaler itself never goes above the partition count
+#   of the topic, and a copy beyond that would sit idle, one thread reading one partition.
+# - lagThreshold is the lag one copy is meant to carry: the copies wanted are the total lag over it,
+#   rounded up. One copy, with one processing thread, finishes 6 to 7 charges a second (measured on
+#   the cluster, 2026-12-20: 2,890 waiting went down in about 7.5 minutes), so 100 is about 15 seconds
+#   of work. With 1,500 sent at once, three copies were wanted after 8 seconds and ready after 32 (deploy/README.md).
+# - offsetResetPolicy is the one the service's consumer uses (`earliest`, application.yaml).
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: charge-service
+spec:
+  scaleTargetRef:
+    name: charge-service
+  minReplicaCount: 2
+  maxReplicaCount: 3
+  # No pollingInterval: KEDA itself says it is "not relevant for scaling" while minReplicaCount is above 0,
+  # because the Kubernetes autoscaler (HPA) asks for the metric, at its own pace (15 s by default).
+  advanced:
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleDown:
+          # Kubernetes waits 300 seconds by default before removing a copy; a local test cannot.
+          stabilizationWindowSeconds: 60
+  triggers:
+    - type: kafka
+      metadata:
+        # The full name: the KEDA operator is in another namespace and cannot resolve `kafka`.
+        bootstrapServers: kafka.charge.svc.cluster.local:9092
+        consumerGroup: charge-service
+        topic: charge.created
+        lagThreshold: "100"
+        offsetResetPolicy: earliest

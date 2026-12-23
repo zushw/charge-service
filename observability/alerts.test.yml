@@ -1,0 +1,100 @@
+# promtool test rules alerts.test.yml   (the full command is in README.md and in .github/workflows/ci.yml)
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # Everything healthy: nothing fires.
+  - interval: 15s
+    input_series:
+      - { series: 'up{job="charge-service", instance="a"}', values: '1x60' }
+      - { series: 'charge_provider_down{instance="a"}', values: '0x60' }
+      - { series: 'charge_parked{instance="a"}', values: '0x60' }
+      - { series: 'charge_outbox_pending{instance="a"}', values: '3x60' }
+      # Messages wait, but the group keeps reading.
+      - { series: 'charge_queue_waiting{instance="a", partition="0"}', values: '5x60' }
+      - { series: 'charge_queue_read{instance="a", partition="0"}', values: '0+1x60' }
+      - { series: 'charge_queue_unreadable{instance="a"}', values: '0x60' }
+    alert_rule_test:
+      - { eval_time: 12m, alertname: KafkaUnreadable, exp_alerts: [] }
+      - { eval_time: 12m, alertname: ChargeServiceDown, exp_alerts: [] }
+      - { eval_time: 12m, alertname: ProviderDown, exp_alerts: [] }
+      - { eval_time: 12m, alertname: ChargesParked, exp_alerts: [] }
+      - { eval_time: 12m, alertname: EventsPilingUp, exp_alerts: [] }
+      - { eval_time: 12m, alertname: DatabaseUnreadable, exp_alerts: [] }
+      - { eval_time: 12m, alertname: PartitionNotRead, exp_alerts: [] }
+
+  # Each thing wrong: each alert fires.
+  - interval: 15s
+    input_series:
+      - { series: 'up{job="charge-service", instance="a"}', values: '0x60' }
+      - { series: 'charge_provider_down{instance="b"}', values: '1x60' }
+      - { series: 'charge_parked{instance="b"}', values: '2x60' }
+      - { series: 'charge_outbox_pending{instance="b"}', values: '500x60' }
+      - { series: 'charge_outbox_pending{instance="c"}', values: 'NaN+0x60' }
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ChargeServiceDown
+        exp_alerts: [{ exp_labels: { job: charge-service, instance: a }, exp_annotations: { summary: "Prometheus cannot read the service" } }]
+      - eval_time: 10m
+        alertname: ProviderDown
+        exp_alerts: [{ exp_annotations: { summary: "The payment provider is taken as down" } }]
+      - eval_time: 10m
+        alertname: ChargesParked
+        exp_alerts: [{ exp_annotations: { summary: "Charges were given up on and wait for an operator" } }]
+      - eval_time: 10m
+        alertname: EventsPilingUp
+        exp_alerts: [{ exp_annotations: { summary: "Events are waiting to reach Kafka" } }]
+      - eval_time: 10m
+        alertname: DatabaseUnreadable
+        exp_alerts: [{ exp_labels: { instance: c }, exp_annotations: { summary: "The service cannot read its database" } }]
+
+  # Partition 1 has messages and nobody moves past them; partition 0 is empty and still.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_provider_down{instance="a"}', values: '0x60' }
+      - { series: 'charge_queue_waiting{instance="a", partition="1"}', values: '317x60' }
+      - { series: 'charge_queue_read{instance="a", partition="1"}', values: '40x60' }
+      - { series: 'charge_queue_waiting{instance="a", partition="0"}', values: '0x60' }
+      - { series: 'charge_queue_read{instance="a", partition="0"}', values: '90x60' }
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PartitionNotRead
+        exp_alerts: [{ exp_labels: { partition: "1" }, exp_annotations: { summary: "Messages wait in partition 1 and nobody reads them" } }]
+
+  # The same while the provider is down: waiting is what the service does then.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_provider_down{instance="a"}', values: '1x20 0 1x39' }
+      - { series: 'charge_queue_waiting{instance="a", partition="1"}', values: '317x60' }
+      - { series: 'charge_queue_read{instance="a", partition="1"}', values: '40x60' }
+    alert_rule_test:
+      - { eval_time: 10m, alertname: PartitionNotRead, exp_alerts: [] }
+
+  # A provider that stays away: the circuit reads closed for a moment every time it tries again.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_provider_down{instance="a"}', values: '1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0 1 1 0' }
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: ProviderDown
+        exp_alerts: [{ exp_annotations: { summary: "The payment provider is taken as down" } }]
+
+  # One pause of the circuit, over in half a minute, is not worth anybody's look.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_provider_down{instance="a"}', values: '0x8 1 1 0x40' }
+    alert_rule_test:
+      - { eval_time: 4m, alertname: ProviderDown, exp_alerts: [] }
+      - { eval_time: 6m, alertname: ProviderDown, exp_alerts: [] }
+
+  # Kafka away with little traffic: few events wait, and no queue number can be read.
+  - interval: 15s
+    input_series:
+      - { series: 'charge_outbox_pending{instance="a"}', values: '40x60' }
+      - { series: 'charge_queue_unreadable{instance="a"}', values: '1x60' }
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: KafkaUnreadable
+        exp_alerts: [{ exp_annotations: { summary: "The service cannot read the queue from Kafka" } }]

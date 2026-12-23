@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1130" height="640" viewBox="-20 -20 1130 640" font-family="Helvetica, Arial, sans-serif">
+<rect x="-20" y="-20" width="1130" height="640" fill="#ffffff"/>
+<rect x="0" y="110" width="210" height="60" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<rect x="280" y="110" width="110" height="60" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="210,140 280,140" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="280,140 270,135.5 270,144.5" fill="#1e1e1e"/>
+<rect x="415" y="110" width="110" height="60" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="390,140 415,140" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="415,140 405,135.5 405,144.5" fill="#1e1e1e"/>
+<rect x="550" y="110" width="110" height="60" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="525,140 550,140" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="550,140 540,135.5 540,144.5" fill="#1e1e1e"/>
+<rect x="685" y="110" width="110" height="60" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="660,140 685,140" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="685,140 675,135.5 675,144.5" fill="#1e1e1e"/>
+<rect x="820" y="110" width="110" height="60" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="795,140 820,140" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="820,140 810,135.5 810,144.5" fill="#1e1e1e"/>
+<rect x="955" y="110" width="110" height="60" rx="8" fill="#ffec99" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="930,140 955,140" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="955,140 945,135.5 945,144.5" fill="#1e1e1e"/>
+<rect x="930" y="270" width="160" height="60" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="1010,170 1010,270" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="1010,270 1014.5,260 1005.5,260" fill="#1e1e1e"/>
+<rect x="930" y="410" width="160" height="60" rx="8" fill="#ffc9c9" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="1010,330 1010,410" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="1010,410 1014.5,400 1005.5,400" fill="#1e1e1e"/>
+<rect x="620" y="410" width="180" height="60" rx="8" fill="#a5d8ff" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="930,440 800,440" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="800,440 810,444.5 810,435.5" fill="#1e1e1e"/>
+<rect x="280" y="410" width="220" height="60" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="620,440 500,440" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="500,440 510,444.5 510,435.5" fill="#1e1e1e"/>
+<polyline points="280,440 105,440 105,170" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="105,170 100.5,180 109.5,180" fill="#1e1e1e"/>
+<rect x="280" y="540" width="220" height="60" rx="8" fill="#b2f2bb" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="390,540 390,470" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="390,470 385.5,480 394.5,480" fill="#1e1e1e"/>
+<rect x="220" y="250" width="330" height="90" rx="8" fill="#d0bfff" stroke="#1e1e1e" stroke-width="2"/>
+<polyline points="150,170 220,280" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="220,280 218.4,269.1 210.8,273.9" fill="#1e1e1e"/>
+<polyline points="550,295 930,295" fill="none" stroke="#1e1e1e" stroke-width="2"/><polygon points="930,295 920,290.5 920,299.5" fill="#1e1e1e"/>
+<text x="0" y="24" font-size="24" text-anchor="start" fill="#1e1e1e">When processing fails</text>
+<text x="0" y="48" font-size="14" text-anchor="start" fill="#5c5f66">The message moves or waits; the charge stays without a final status until somebody can tell.</text>
+<text x="105" y="146" font-size="16" text-anchor="middle" fill="#1e1e1e">charge.created</text>
+<text x="335" y="136.5" font-size="14" text-anchor="middle" fill="#1e1e1e">retry-0</text><text x="335" y="154" font-size="14" text-anchor="middle" fill="#1e1e1e">waits 5 s</text>
+<text x="470" y="136.5" font-size="14" text-anchor="middle" fill="#1e1e1e">retry-1</text><text x="470" y="154" font-size="14" text-anchor="middle" fill="#1e1e1e">waits 30 s</text>
+<text x="605" y="136.5" font-size="14" text-anchor="middle" fill="#1e1e1e">retry-2</text><text x="605" y="154" font-size="14" text-anchor="middle" fill="#1e1e1e">waits 2 min</text>
+<text x="740" y="136.5" font-size="14" text-anchor="middle" fill="#1e1e1e">retry-3</text><text x="740" y="154" font-size="14" text-anchor="middle" fill="#1e1e1e">waits 10 min</text>
+<text x="875" y="136.5" font-size="14" text-anchor="middle" fill="#1e1e1e">retry-4</text><text x="875" y="154" font-size="14" text-anchor="middle" fill="#1e1e1e">waits 20 min</text>
+<text x="1010" y="136.5" font-size="14" text-anchor="middle" fill="#1e1e1e">retry-5</text><text x="1010" y="154" font-size="14" text-anchor="middle" fill="#1e1e1e">waits 25 min</text>
+<text x="280" y="99" font-size="14" text-anchor="start" fill="#5c5f66">each failure moves the message one topic further</text>
+<text x="1010" y="296.5" font-size="14" text-anchor="middle" fill="#1e1e1e">charge.created-dlt</text><text x="1010" y="314" font-size="14" text-anchor="middle" fill="#1e1e1e">dead letters</text>
+<rect x="956.9" y="211.3" width="106.3" height="17.5" fill="#ffffff"/><text x="1010" y="225.3" font-size="14" text-anchor="middle" fill="#1e1e1e">still failing</text>
+<text x="1010" y="436.5" font-size="14" text-anchor="middle" fill="#1e1e1e">parked_charge</text><text x="1010" y="454" font-size="14" text-anchor="middle" fill="#1e1e1e">with the reason</text>
+<text x="710" y="446" font-size="16" text-anchor="middle" fill="#1e1e1e">Operator replays</text>
+<text x="390" y="436" font-size="16" text-anchor="middle" fill="#1e1e1e">outbox</text><text x="390" y="456" font-size="16" text-anchor="middle" fill="#1e1e1e">announces it again</text>
+<text x="390" y="566.5" font-size="14" text-anchor="middle" fill="#1e1e1e">Sweep every 5 min:</text><text x="390" y="584" font-size="14" text-anchor="middle" fill="#1e1e1e">untouched for 30 min</text>
+<rect x="340.6" y="496.3" width="98.7" height="17.5" fill="#ffffff"/><text x="390" y="510.3" font-size="14" text-anchor="middle" fill="#1e1e1e">stuck charge</text>
+<text x="385" y="282.8" font-size="14" text-anchor="middle" fill="#1e1e1e">Provider down, on any of these topics:</text><text x="385" y="300.3" font-size="14" text-anchor="middle" fill="#1e1e1e">redelivered where it is, every second,</text><text x="385" y="317.8" font-size="14" text-anchor="middle" fill="#1e1e1e">spending no attempt</text>
+<rect x="115.6" y="230.3" width="98.7" height="17.5" fill="#ffffff"/><text x="165" y="244.3" font-size="14" text-anchor="middle" fill="#1e1e1e">circuit open</text>
+<rect x="599.9" y="286.3" width="280.2" height="17.5" fill="#ffffff"/><text x="740" y="300.3" font-size="14" text-anchor="middle" fill="#1e1e1e">after 1 h of provider down: given up</text>
+<text x="620" y="559" font-size="14" text-anchor="start" fill="#5c5f66">A message that cannot be read goes straight to the</text><text x="620" y="576.5" font-size="14" text-anchor="start" fill="#5c5f66">dead letter topic and is only logged. If parking</text><text x="620" y="594" font-size="14" text-anchor="start" fill="#5c5f66">cannot be saved, it is tried again every second.</text>
+</svg>

@@ -1,0 +1,41 @@
+name: Documentation freshness
+
+# Runs on pull requests, not on push: the goal is to catch stale documentation BEFORE it enters.
+#
+# ⚠️ KNOWN LIMIT, worth having written here: without branch protection a red job INFORMS and does
+# not prevent the merge, and a direct push to a branch does not pass through here at all. This
+# becomes a real gate the day protection is on.
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'vault/**'
+      - '.claude/**'
+      - 'tools/**'
+      - '**/*.md'
+      - 'test-baseline.json'
+
+jobs:
+  docs-check:
+    name: node tools/docs-check.mjs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # `board-fresh` compares the state board's date with the last commit on the release
+          # branch, so the shallow history of the default checkout does not serve.
+          fetch-depth: 0
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # No dependency install on purpose: the checker and the hooks are plain Node, and installing
+      # would take minutes for nothing. If they ever gain a dependency, this is the line that changes.
+      - name: Check documentation freshness
+        run: node tools/docs-check.mjs
+
+      - name: Check the delivery hooks
+        run: node tools/hooks-test.mjs

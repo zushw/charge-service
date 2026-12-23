@@ -1,0 +1,23 @@
+# --- harness ---------------------------------------------------------------
+# .claude/ IS versioned on purpose: skills, rules and hooks survive a machine change and are
+# reviewable in a PR. Out stay only what is per-machine and what is private.
+.claude/settings.local.json
+CLAUDE.local.md
+
+# scratch: never a home for a plan, a decision or a document someone will need again
+.temp/
+
+# build
+target/
+.env
+.idea/
+*.iml
+load/last-summary.json
+load/last-summary.txt
+
+# Terraform: state and plans can hold secrets, the folder holds 800 MB of provider
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
+.terraform/
