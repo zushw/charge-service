@@ -1,4 +1,4 @@
-# State — updated on 2026-12-22
+# State — updated on 2026-12-23
 
 <!-- Checked against origin/<release> and GitHub. Injected into every session by the session-start
      hook, so keep it to one screen: the constraint that matters is the rule below — state is
