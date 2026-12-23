@@ -19,8 +19,8 @@ Merged into develop on 2026-12-21 (zushw/charge-service#9): Stage 1.9, the syste
 
 Merged into develop on 2026-12-21 (c09389b): Stage 1.8, the system on a local Kubernetes cluster (zushw/charge-service#8). Its audit: [`audit.md`](../stages/1.8-kubernetes/audit.md).
 
-Pushed, not yet merged: `feat/before-public` brings a shorter README that says how the project was built, sent
-events moved to an archive after 7 days, and a controller with no declared key refused by default.
+Merged into develop on 2026-12-22 (315031e): a shorter README that says how the project was built, sent
+events moved to an archive after 7 days, and a controller with no declared key refused by default (zushw/charge-service#14).
 
 Merged into develop on 2026-12-20 (0efdb2f): Stage 1.7, the load test (zushw/charge-service#7).
 
