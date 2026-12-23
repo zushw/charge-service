@@ -1,3 +1,7 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
 *.jar binary
+
+# Copied from the harness repository, not part of the service: left out of GitHub's language count.
+tools/** linguist-vendored
+.claude/** linguist-vendored
