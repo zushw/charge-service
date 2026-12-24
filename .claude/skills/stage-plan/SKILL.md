@@ -50,6 +50,7 @@ the end. The skeleton is `templates/stage-technical.md`; in short:
 **Decisions closed after approval:** …  **`[deviation]` / `[finding]` accumulated:** …  **Waiting on the human:** …
 ## Problem
 ## Locked decisions        <!-- each with its source: human's answer / repo convention / code / business rule (with the sentence) -->
+## The proposal, attacked  <!-- §2.2: one row per surviving option, no empty cell -->
 ## Out of scope (explicit)
 ## Acceptance criteria     <!-- verifiable and objective — each mappable to a task AND to a test -->
 ## Audit pre-flight        <!-- five rows: isolation boundary · authorization · contract · persistence · throttle -->
@@ -86,6 +87,34 @@ Two traps the origin measured, in the same Stage:
 
 And the rule that closes both: **two measurements that disagree are a finding, not noise.** Finding
 the cause of the disagreement is the work — it is what revealed the two errors above.
+
+---
+
+## 2.2 The proposal is attacked before the human reads it
+
+The diff is read by a reviewer who did not write it; a plan is read by the human. So its author tries
+to bring it down first, and the answers go in the table `## The proposal, attacked` of the plan:
+
+1. **What does each option cost at the real volume** — to write, to read, to keep? A reckoning of one
+   line: how many records it touches, against how many it uses. An option the reckoning rules out **by
+   a wide margin** leaves here: it is neither measured nor put in the table, and gets one line saying
+   why. Measuring is for what the reckoning does not settle.
+2. **What breaks if this part is taken out?** Asked of each part of the solution — each field, step,
+   component. A part with no answer leaves. Then **write one real record out, with its values, and look
+   for the same data twice**: in `country BR, order BR-1042`, taking either out breaks something, and
+   `BR` is still there twice. Each part keeps only what the others do not say.
+3. **What argues against it?** A number that falls along the run, a cause that is only likely, test
+   data easier than the real case. While one stands, there is no recommendation: settle it, or say
+   that there is none yet. "None found" says where you looked.
+4. **Is the difference bigger than the variation of the test?** If not, it is a tie: say "tie", and
+   what decided instead. One run of each does not break it.
+
+**When the human questions the proposal, start again from question 1 before answering**, as if somebody
+else had written it. The answer opens with what changed, or with the attack it survived. A reckoning
+that was right stays right: being questioned is no reason to measure what it already ruled out.
+
+The stop gate holds a plan whose tasks are all pending until the table has no empty cell. It cannot
+tell a good answer from a bad one.
 
 ---
 
