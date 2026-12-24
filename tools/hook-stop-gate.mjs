@@ -17,6 +17,7 @@
  * |---|---|
  * | "is the documentation up to date?" | `tools/docs-check.mjs` is green; code changed ⇒ some document changed |
  * | "is anything pending?" | no TODO/FIXME added in the diff; no unchecked `- [ ]` in a Stage plan this session touched |
+ * | "did you try to bring it down before proposing it?" | a Stage plan with every task pending has `## The proposal, attacked`, with no empty cell |
  * | "did the tests run?" | a test command ran AFTER the last edit to code (the clock `hook-after-tool.mjs` keeps) |
  * | "do they cover it?" | code changed ⇒ some test file changed; `verification.stop.commands` (coverage, mutation on the diff…) pass |
  *
@@ -60,6 +61,8 @@ import {
 } from './verify-common.mjs';
 import { logEvent } from './run-log.mjs';
 
+const ATTACK = 'The proposal, attacked';
+
 function fingerprint(root, base, files, untracked) {
   const diff = files.length ? git(root, ['diff', base || 'HEAD', '--', ...files]) || '' : '';
   const objs = untracked.length ? git(root, ['hash-object', '--', ...untracked]) || '' : '';
@@ -94,6 +97,35 @@ function addedMarkers(root, base, files, untracked, cfg, markers) {
     for (const l of text.split('\n')) if (re.test(l)) hits.push(`${f}: ${l.trim().slice(0, 100)}`);
   }
   return hits;
+}
+
+/**
+ * What a plan that has not started still owes. Its criteria are open by definition, so they are not
+ * asked about; what the human is about to read is a proposal, and it has to have been attacked.
+ * Returns null when the plan has started (or has no `## State` table to say so), '' when it owes nothing.
+ * It sees that the table is filled, never whether the reasoning in it is right.
+ */
+function owedByProposal(text) {
+  const section = (title) => {
+    const lines = text.split(/\r?\n/);
+    const from = lines.findIndex((l) => l.startsWith(`## ${title}`));
+    if (from < 0) return [];
+    const to = lines.findIndex((l, i) => i > from && l.startsWith('## '));
+    return lines.slice(from + 1, to < 0 ? undefined : to);
+  };
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim());
+  const tasks = section('State').filter((l) => /^\s*\|\s*\d+\s*\|/.test(l)).map(cells);
+  if (!tasks.length || !tasks.every((c) => c.includes('pending'))) return null;
+
+  const body = section(ATTACK);
+  if (body.some((l) => /^\s*No choice:\s*\S/.test(l))) return '';
+  const table = body.filter((l) => /^\s*\|/.test(l)).map(cells);
+  const width = table[0]?.length || 0;
+  const options = table.slice(2);
+  if (!options.length)
+    return `has no table under \`## ${ATTACK}\`. Before the human reads the proposal, try to bring it down (skill \`stage-plan\` §2.2): one row per option that survives the reckoning, or \`No choice: <why>\`.`;
+  const empty = options.filter((o) => o.length < width || o.some((c) => /^(|-|—|…|\.\.\.|\?)$/.test(c))).length;
+  return empty ? `has ${empty} option(s) with an empty cell under \`## ${ATTACK}\`. An unanswered cell is an open question about the proposal: answer it, or withdraw the recommendation.` : '';
 }
 
 function runDocsCheck(root) {
@@ -177,6 +209,9 @@ async function main() {
       } catch {
         continue;
       }
+      const owed = owedByProposal(text);
+      if (owed) add(`proposal:${f}`, `${f} ${owed}`);
+      if (owed !== null) continue;
       const open = (text.match(/^\s*[-*] \[ \]/gm) || []).length;
       if (open) add(`plan:${f}`, `${f} has ${open} unchecked item(s). Finish them, or say which stay open and why.`);
     }

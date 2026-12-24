@@ -28,6 +28,18 @@
 
 - <decision> — <source: the human's answer on <date> / repository convention / the code (file:line) / business rule BR-XXX-nn (with the sentence saying what it is)>
 
+## The proposal, attacked
+
+<!-- Filled BEFORE the human reads the plan (skill stage-plan §2.2). One row per option that survives
+     the reckoning, the recommended one first and in bold. No cell stays empty: the stop gate reads
+     this table while every task is pending. Nothing to choose? Replace it with "No choice: <why>". -->
+
+| Option | Cost at the real volume | Each part: what breaks without it, and what it repeats | What argues against it |
+|---|---|---|---|
+| … | … | … | … |
+
+<!-- Then one line per option the reckoning ruled out: "Ruled out: <option> — <the reckoning>". -->
+
 ## Out of scope (explicit)
 
 - <what will NOT be done in this round, and why>

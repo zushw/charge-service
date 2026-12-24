@@ -426,6 +426,22 @@ pass(once, 'the same rule is not injected twice in the same session');
     hook('hook-after-tool.mjs', { session_id: session, tool_name: 'Bash', tool_input: { command: 'npm test' } });
     const plan = stop();
     pass(plan.json?.decision === 'block' && /1 unchecked item/.test(plan.json.reason), '[block] an unchecked item in a Stage plan this session touched', (plan.json?.reason || '').slice(0, 200));
+
+    // — a plan whose tasks are all pending is a proposal: it is asked for the attack, not for its criteria
+    const planned = (status, section) => {
+      write('docs/stages/s1.md', `## State\n\n| # | Task | Status | Commit |\n|---|---|---|---|\n| 1 | first | ${status} | — |\n| 2 | second | pending | — |\n\n${section}\n## Acceptance criteria\n\n- [ ] it holds\n`);
+      return stop().json?.reason || '';
+    };
+    const HEAD = '## The proposal, attacked\n\n| Option | Cost at the real volume | Each part: what breaks without it, and what it repeats | What argues against it |\n|---|---|---|---|\n';
+    const missing = planned('pending', '');
+    pass(/has no table under/.test(missing) && !/unchecked item/.test(missing), '[block] a plan not started, with no attack on its proposal — and its open criteria are not asked about', missing.slice(0, 200));
+    pass(/empty cell/.test(planned('pending', HEAD + '| **one key** | 1 write | the order | |\n')), '[block] an empty cell in the attack');
+    pass(/empty cell/.test(planned('pending', HEAD + '| **one key** | 1 write | … | none found: ran to the end |\n')), '[block] a cell left as the template has it');
+    pass(/has no table under/.test(planned('pending', HEAD)), '[block] a table with a head and no option');
+    pass(!planned('pending', HEAD + '| **one key** | 1 write | the order | none found: ran to the end |\n'), '[silent] a plan not started, with every cell answered');
+    pass(!planned('pending', '## The proposal, attacked\n\nNo choice: the contract fixes the format.\n'), '[silent] a plan that says why there was nothing to choose');
+    pass(/has no table under/.test(planned('pending', '## The proposal, attacked\n\nNo choice:\n')), '[block] "No choice" with no reason');
+    pass(/1 unchecked item/.test(planned('done', '')), '[block] once a task moves, the open criteria are asked about again');
   } finally {
     fs.rmSync(D, { recursive: true, force: true });
     for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith(`claude-verify-${session}`)) fs.rmSync(path.join(os.tmpdir(), f), { force: true });
