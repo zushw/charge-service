@@ -27,7 +27,7 @@ installed. Adjust the `paths:` above to the patterns your project uses; `tests.f
 is what proves the case can fail — and a case that never failed is not a ratchet, it is decoration
 with test syntax.
 
-Three defects in the origin were born exactly like this, and all three were **green**: a ratchet
+Three real defects were born exactly like this, and all three were **green**: a ratchet
 that three documents claimed would fail when a scope was added, and did not; guarantees about
 **order** and about **shape** that survived mutation with no case noticing; and a double that
 reimplemented the service's rule with the wrong column name, leaving the file 29 of 29 green while

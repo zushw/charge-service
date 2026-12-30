@@ -1,12 +1,12 @@
 ---
 name: final-report
 effort: low
-description: Writes the final report of a Stage in the fixed format of the house — what was done with a hash per task, the labelled deviations, the audit, the gates with pasted evidence, the docs touched, and the explicit request for approval to push. Use ALWAYS as the last output of work that changed behaviour, after the audit and the documentation closing, and also when the human asks "summarise what changed", "report", "what is ready", or asks what is missing before merging.
+description: Writes the final report of a Stage in the fixed format of the house — what was done with a hash per task, the labelled deviations, the audit, the gates with pasted evidence, the docs touched, and the one question that asks approval to deliver. Use ALWAYS as the last output of work that changed behaviour, after the audit and the documentation closing, and also when the human asks "summarise what changed", "report", "what is ready", or asks what is missing before merging.
 ---
 
 # Phase 5 — Final report
 
-The last output of the session. **It ends by asking for approval to push** — never with the work
+The last output of the session. **It ends by asking for approval to deliver** — never with the work
 already pushed, never with a PR already open.
 
 For the part addressed to the human — the summary, the risks, what they need to decide — use the
@@ -63,11 +63,13 @@ or why the change did not call for it>
 ### 6. State and next step
 - The branch, and the commit range ready for review.
 - What was **deliberately** left out.
+- What escaped, and the check that stops it now. An issue for the harness: its title and whole text.
 - What the human needs to decide next.
 
 ### 7. Approval
-<the question, saying exactly what goes to the server: the branch, the commit range, and what
-stayed out>
+<one question: push, open the PR and merge it into the integration branch once its checks pass? It
+says exactly what goes to the server: the branch, the commit range, the issue for the harness if §6
+has one, and what stayed out>
 ```
 
 ---
@@ -90,8 +92,8 @@ stayed out>
 ## And then stop
 
 The report ends on the question. **"Done" is not permission**, the approved plan is not permission,
-and approval given on a previous Stage does not carry over. With the "yes": `git push`. Then — and as
-a **second**, literal question — *"do you want me to open the PR?"*.
+and approval given on a previous Stage does not carry over. What the "yes" covers, and what stops it
+halfway, is in [`.claude/rules/git-and-delivery.md`](../../rules/git-and-delivery.md), *Push and PR*.
 
 ---
 
@@ -101,8 +103,6 @@ a **second**, literal question — *"do you want me to open the PR?"*.
   produces a report claiming gates that have not run yet.
 - **Work that did not change behaviour.** A documentation commit does not call for the seven-section
   format.
-- ⚠️ **It is not a push request.** The report ends by asking for approval; *"done"* is not
-  permission, the push is a separate question, and the PR is a third one.
 
 ## What to load
 

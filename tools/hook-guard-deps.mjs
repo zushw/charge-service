@@ -47,7 +47,7 @@ const VALUED = {
   uv: ['--project', '--directory', '--index-url', '--group'],
   poetry: ['-C', '--directory', '--group', '-G'],
   cargo: ['--manifest-path', '-p', '--package', '--features', '-F'],
-  go: ['-C'],
+  go: ['-C', '-modfile', '-tags'],
 };
 
 /** The words that are neither options nor the value of one. */
@@ -80,7 +80,8 @@ export function parseInstalls(command, { powershell = false } = {}) {
     else if ((tool === 'uv' || tool === 'poetry') && sub === 'add') eco = 'pypi';
     else if (tool === 'uv' && sub === 'pip' && rest[0] === 'install') [eco, rest] = ['pypi', rest.slice(1)];
     else if (tool === 'cargo' && sub === 'add') eco = 'other';
-    else if (tool === 'go' && sub === 'get') eco = 'other';
+    // a word with no host names a toolchain or the standard library, and `@none` removes
+    else if (tool === 'go' && sub === 'get') [eco, rest] = ['go', rest.filter((w) => w.split(/[/@]/)[0].includes('.') && !w.endsWith('@none'))];
     if (!eco) continue;
     const names = rest.filter((w) => w !== '.' && !/^[./~]/.test(w) && !/[/\\]$/.test(w) && !/^(git\+|https?:|file:)/.test(w));
     if (names.length) found.push({ ecosystem: eco, names });
@@ -94,6 +95,7 @@ export function bareName(eco, spec) {
     const at = spec.lastIndexOf('@');
     return at > 0 ? spec.slice(0, at) : spec;
   }
+  if (eco === 'go') return spec.replace(/@.*$/, '').replace(/\/\.\.\.$/, '');
   return spec.split(/[\[<>=!~;\s]/)[0];
 }
 

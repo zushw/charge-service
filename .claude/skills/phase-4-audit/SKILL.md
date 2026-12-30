@@ -70,9 +70,8 @@ What is forbidden is not fixing a small finding — it is opening a new review r
 ## Afterwards
 
 If something escaped a gate, the row goes into `docs/dev/lessons-learned.md` **before** the final
-report, and the new check is **propagated** to where the phase happens — a line of `references/checklist.md`, a
-row in `references/detailed-items.md`, or a check in `tools/docs-check.mjs`. Recording without
-propagating does not close the loop.
+report, and the new check is **propagated** to where the phase happens, as `docs-close-the-stage` §6
+says. Recording without propagating does not close the loop.
 
 ---
 

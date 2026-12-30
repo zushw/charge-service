@@ -86,7 +86,7 @@ sentence.
 
 List the inventory with `grep -rn 'never\|Never' CLAUDE.md .claude/rules/*.md .claude/skills/*/SKILL.md`.
 **No count goes here on purpose:** this very section quotes contrastive examples and enters the
-count, so the number changes by being explained. Classified one by one in the origin, nearly all
+count, so the number changes by being explained. Classified one by one, nearly all
 were contrastive or prose describing a past failure, and the rest were guardrails on irreversible
 action — erasing someone else's work, publishing without approval, opening an issue in another
 team's repository — which this rule keeps on purpose. **The conclusion that matters for the next

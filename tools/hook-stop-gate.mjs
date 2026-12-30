@@ -18,6 +18,7 @@
  * | "is the documentation up to date?" | `tools/docs-check.mjs` is green; code changed ⇒ some document changed |
  * | "is anything pending?" | no TODO/FIXME added in the diff; no unchecked `- [ ]` in a Stage plan this session touched |
  * | "did you try to bring it down before proposing it?" | a Stage plan with every task pending has `## The proposal, attacked`, with no empty cell |
+ * | "why did this get through, and what stops it next time?" | a Stage plan with every task done has `**What escaped:**` answered, and each lesson it names has no empty cell |
  * | "did the tests run?" | a test command ran AFTER the last edit to code (the clock `hook-after-tool.mjs` keeps) |
  * | "do they cover it?" | code changed ⇒ some test file changed; `verification.stop.commands` (coverage, mutation on the diff…) pass |
  *
@@ -62,6 +63,7 @@ import {
 import { logEvent } from './run-log.mjs';
 
 const ATTACK = 'The proposal, attacked';
+const LESSONS = 'docs/dev/lessons-learned.md';
 
 function fingerprint(root, base, files, untracked) {
   const diff = files.length ? git(root, ['diff', base || 'HEAD', '--', ...files]) || '' : '';
@@ -99,6 +101,17 @@ function addedMarkers(root, base, files, untracked, cfg, markers) {
   return hits;
 }
 
+const section = (text, title) => {
+  const lines = text.split(/\r?\n/);
+  const from = lines.findIndex((l) => l.startsWith(`## ${title}`));
+  if (from < 0) return [];
+  const to = lines.findIndex((l, i) => i > from && l.startsWith('## '));
+  return lines.slice(from + 1, to < 0 ? undefined : to);
+};
+const cells = (l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim());
+const tasksOf = (text) => section(text, 'State').filter((l) => /^\s*\|\s*\d+\s*\|/.test(l)).map(cells);
+const isEmpty = (c) => /^(|-|—|…|\.\.\.|\?)$/.test(c);
+
 /**
  * What a plan that has not started still owes. Its criteria are open by definition, so they are not
  * asked about; what the human is about to read is a proposal, and it has to have been attacked.
@@ -106,26 +119,70 @@ function addedMarkers(root, base, files, untracked, cfg, markers) {
  * It sees that the table is filled, never whether the reasoning in it is right.
  */
 function owedByProposal(text) {
-  const section = (title) => {
-    const lines = text.split(/\r?\n/);
-    const from = lines.findIndex((l) => l.startsWith(`## ${title}`));
-    if (from < 0) return [];
-    const to = lines.findIndex((l, i) => i > from && l.startsWith('## '));
-    return lines.slice(from + 1, to < 0 ? undefined : to);
-  };
-  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim());
-  const tasks = section('State').filter((l) => /^\s*\|\s*\d+\s*\|/.test(l)).map(cells);
+  const tasks = tasksOf(text);
   if (!tasks.length || !tasks.every((c) => c.includes('pending'))) return null;
 
-  const body = section(ATTACK);
+  const body = section(text, ATTACK);
   if (body.some((l) => /^\s*No choice:\s*\S/.test(l))) return '';
   const table = body.filter((l) => /^\s*\|/.test(l)).map(cells);
   const width = table[0]?.length || 0;
   const options = table.slice(2);
   if (!options.length)
     return `has no table under \`## ${ATTACK}\`. Before the human reads the proposal, try to bring it down (skill \`stage-plan\` §2.2): one row per option that survives the reckoning, or \`No choice: <why>\`.`;
-  const empty = options.filter((o) => o.length < width || o.some((c) => /^(|-|—|…|\.\.\.|\?)$/.test(c))).length;
+  const empty = options.filter((o) => o.length < width || o.some(isEmpty)).length;
   return empty ? `has ${empty} option(s) with an empty cell under \`## ${ATTACK}\`. An unanswered cell is an open question about the proposal: answer it, or withdraw the recommendation.` : '';
+}
+
+/** The commits in `range` that only repair: a `fix`, or one that touches the state board and nothing else. */
+function corrections(root, range, cfg) {
+  const out = git(root, ['log', '--no-merges', '--format=%x01%h %s', '--name-only', ...range]) || '';
+  return out.split('\x01').filter(Boolean).flatMap((c) => {
+    const [head, ...files] = c.split('\n').filter((l) => l.trim());
+    const boardOnly = files.length === 1 && files[0] === (cfg?.paths?.stateBoard || 'docs/dev/state.md');
+    return /^\S+ fix\b/.test(head) || boardOnly ? [`  ${head.slice(0, 120)}`] : [];
+  });
+}
+
+/**
+ * What a finished plan still owes: the answer to what got past its checks. It is asked when every
+ * task is done, and asked again when a `fix` is committed after the plan was last written — an error
+ * found after "done" is the one most worth a lesson. It sees that the cells are filled, never
+ * whether the cause in them is the real one.
+ */
+function owedByClosing(root, file, text, baseHead, cfg) {
+  const tasks = tasksOf(text);
+  if (!tasks.length || !tasks.every((c) => /^[\s*_`✅]*done\b/i.test(c[2] || ''))) return '';
+  let lessons;
+  try {
+    lessons = fs.readFileSync(path.join(root, LESSONS), 'utf8').split(/\r?\n/);
+  } catch {
+    return '';
+  }
+  const list = (a) => (a.length ? `\nCorrections to start from:\n${a.slice(0, 10).join('\n')}${a.length > 10 ? `\n  and ${a.length - 10} more` : ''}` : '');
+  const how = `For each error found late — by the review, by a gate, by the human — add a row to ${LESSONS} saying why it happened, why nothing caught it and which check stops it now (skill \`docs-close-the-stage\` §6)`;
+
+  const answer = (section(text, 'State').join('\n').match(/^\W*What escaped:\**[ \t]*(.*)$/m)?.[1] || '').trim();
+  const ids = answer.match(/\bL\d+\b/g) || [];
+  const integration = cfg?.branches?.integration || 'develop';
+  if (!ids.length && !/^nothing\W+\w/i.test(answer)) {
+    const base = [`origin/${integration}`, integration].map((r) => (git(root, ['merge-base', 'HEAD', r]) || '').trim()).find(Boolean);
+    const head = (git(root, ['rev-parse', 'HEAD']) || '').trim();
+    const from = base && base !== head ? base : baseHead;
+    return `is finished and does not say what escaped. ${how}. Then write \`**What escaped:** L<n>\` under \`## State\`, or \`**What escaped:** nothing — <why>\`.${list(from ? corrections(root, [`${from}..HEAD`], cfg) : [])}`;
+  }
+  const width = cells(lessons.find((l) => /^\s*\|\s*#\s*\|/.test(l)) || '').length;
+  const bad = ids.filter((id) => {
+    const row = lessons.find((l) => new RegExp(`^\\s*\\|\\s*${id}\\s*\\|`).test(l));
+    return !row || cells(row).length < width || cells(row).some(isEmpty);
+  });
+  if (bad.length) return `names ${bad.join(', ')}, and ${LESSONS} has no such row or leaves a cell of it empty. An empty cell is a question nobody answered.`;
+
+  if ((git(root, ['status', '--porcelain', '--', file]) || '').trim()) return '';
+  const last = (git(root, ['log', '-1', '--format=%H', '--', file]) || '').trim();
+  // what already is on the integration branch was delivered, or came from somebody else's Stage
+  const delivered = git(root, ['rev-parse', '--verify', '-q', `origin/${integration}`]) ? [`^origin/${integration}`] : [];
+  const late = last ? corrections(root, [`${last}..HEAD`, ...delivered], cfg) : [];
+  return late.length ? `was finished before these corrections. ${how}, and bring \`**What escaped:**\` up to date in the plan.${list(late)}` : '';
 }
 
 function runDocsCheck(root) {
@@ -214,6 +271,8 @@ async function main() {
       if (owed !== null) continue;
       const open = (text.match(/^\s*[-*] \[ \]/gm) || []).length;
       if (open) add(`plan:${f}`, `${f} has ${open} unchecked item(s). Finish them, or say which stay open and why.`);
+      const lesson = owedByClosing(root, f, text, state.baseHead, cfg);
+      if (lesson) add(`escaped:${f}`, `${f} ${lesson}`);
     }
   }
   for (const c of v.stop.commands) {

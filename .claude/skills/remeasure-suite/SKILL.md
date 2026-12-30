@@ -32,7 +32,7 @@ its own in the middle of a reasoning. It is called when someone asks.
 ## Why not by count
 
 The number lies on its own. A new failure enters while an old one is fixed and the total does not
-move: the gate by number approves, the gate by name does not. The origin carried **the same eight
+move: the gate by number approves, the gate by name does not. One suite carried **the same eight
 failures by name** for three weeks while the total more than tripled — the best demonstration it had
 of why the gate is by name.
 

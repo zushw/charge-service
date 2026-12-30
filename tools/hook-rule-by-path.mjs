@@ -10,7 +10,7 @@
  * changed by a shell command such as `sed -i` does not load it
  * (https://code.claude.com/docs/en/memory#path-specific-rules, read on 2026-12-22).
  *
- * Measured in the origin, and the cost was concrete: a whole session edited dozens of
+ * Observed, and the cost was concrete: a whole session edited dozens of
  * test files through scripts run in the shell, and the testing rule **never** loaded.
  * It loaded the instant a test file was read through the read tool. Between the two
  * moments, a test double was written reimplementing a service rule instead of calling

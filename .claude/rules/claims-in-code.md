@@ -21,7 +21,7 @@ claim does not enter. What follows is that doctrine where the claim happens to b
 ⚠️ **A NEGATIVE claim is proven by ENUMERATION, not by reading.** *"does not leave here"*, *"is born
 and dies in this function"*, *"never reaches"*, *"only X writes this column"* — every one asserts
 what does **not** exist, and reading the file does not prove it. What proves it is the `grep` that
-lists the reaches, run and looked at. In the origin a comment said a value was born and died in its
+lists the reaches, run and looked at. In one case a comment said a value was born and died in its
 own function, and the function **returned** it: it reached seven modules, and a test on the other
 side asserted the literal value.
 

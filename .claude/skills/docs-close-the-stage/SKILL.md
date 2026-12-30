@@ -63,7 +63,7 @@ For **each** hit: *is what this file says about my Stage still true?*
 
 ### 2.2 · By touched IDENTIFIER — the sweep 2.1 does not do
 
-⚠️ **2.1 alone lets through the most common class of stale doc**, measured in the origin: the README
+⚠️ **2.1 alone lets through the most common class of stale doc**, seen in practice: the README
 and the example env file described a configuration key whose meaning the Stage doubled, and
 **neither cited the Stage** — nor should they. A configuration document speaks of a **variable**,
 not of a slice.
@@ -173,6 +173,7 @@ It is the question that catches the most, because it forces enumeration.
 | Was each listed doc touched? | `git diff --stat <integration>...HEAD -- docs/ vault/ README.md CLAUDE.md .env.example .claude/` |
 | Should some doc **not listed** have been? | the contract's table of obligations, read **whole** |
 | Did each risk happen? | happened and resolved → it is documentation; happened and unresolved → it is a finding |
+| Which numbers in the files a page quotes go **against** what the page says? | reopen each file it takes a number from. Each one is in the page: a result that was left out is the one the reader needed |
 | Is the mitigation **written**, or only executed? | a mitigation nobody records is a mitigation the next Stage undoes |
 
 ### 3.8 What I **discovered** during execution that is already written wrong somewhere
@@ -265,7 +266,7 @@ with an empty cell, which is the point.
 ```
 
 **The first four rows are mandatory.** Without them the interrogation only answered the question it
-already knew how to ask — and in the origin a Stage closed green like that, with four stale
+already knew how to ask — and a Stage once closed green like that, with four stale
 documents, until the human asked. **Closing without the three sweeps is this skill's known failure
 mode, not an oversight.**
 
@@ -278,14 +279,29 @@ only what is versioned, still be unable to find out?**
 
 ## 6. Afterwards: record what escaped
 
-If something passed through here and was caught later — by the human, by another phase, or by the
-next session —, it becomes a row in `docs/dev/lessons-learned.md` **before** the final report, with
-that file's demand: a lesson is only learned when it has become **a mechanical check or a question on
-a named list**.
+If something passed through a phase and was caught later — by the review, by a gate, by the human, by
+the next session —, it becomes a row in `docs/dev/lessons-learned.md` **before** the final report. Start
+from the corrections: `git log --oneline <integration>..HEAD`, the `fix` commits and the documents that
+were put right. Two corrections with the same cause are one row, and the third time the same cause
+appears it is the old check that is wrong.
 
-And the row does not stay only there: the new check goes **into this skill** (§3 if it is an
-interrogation question) or **into the script** (§4 if it is a command). **Recording without
-propagating is the same error with a different subject.**
+| The question | What answers it |
+|---|---|
+| Why did it happen? | the cause in the process, and what shows it. "It was forgotten" is not a cause: what let it be forgotten? |
+| Why did nothing catch it? | the check that looked at this and passed, and what it really looks at |
+| Which check stops it now? | a command if one can see it, a question on the list of that phase if not. **Tried on this very case**: it has to go red, or be answered "no" |
+
+Then the plan names the rows in `**What escaped:**`, or says `nothing — <why>`. The stop gate asks for
+it once every task is done, and again after a later `fix`.
+
+**Where the check goes.** What only this project needs — a business rule, a test, a command in
+`verification.stop.commands` — goes in now. What belongs in `.claude/` or `tools/` is the harness's:
+this repository holds a copy, which the next update overwrites. It becomes an issue in `zushw/harness`:
+search first (`gh issue list -R zushw/harness --state all --search "<term>"`), title
+`Lesson: <what escaped>`, body with the three answers and the text of the check. **That repository is
+public:** no name of the project, of its client or of a person, and no path or datum that gives them
+away. The final report shows the whole text and its question covers it. *Where it lives* gets the title of
+the issue, not its number, so nothing is committed after the yes. **Recording without propagating is the same error with a different subject.**
 
 ---
 
