@@ -39,11 +39,12 @@ Technical conventions take precedence over anything said here and live in `CLAUD
    with a command. Skill `docs-close-the-stage`. And open the cards §5 requires, with
    `cross-service-impact`.
 8. **Close the gates** with pasted evidence (§4), declaring what this environment cannot prove.
-9. **Record what escaped** in `lessons-learned.md` (§6), and propagate the new check to the phase
-   where it applies.
-10. **Deliver the report**, ending by **asking for approval** to push. Skill `final-report`.
-11. **With the approval, `git push`. Then ask whether the human wants the PR.** Without approval,
-    nothing leaves this machine.
+9. **Record what escaped** in `lessons-learned.md` (§6), propagate the new check to the phase where it
+   applies, and name the lessons in the plan, in `**What escaped:**`.
+10. **Deliver the report**, ending on **one question**: push, PR and merge into the integration
+    branch. Skill `final-report`.
+11. **With the yes, the three steps**, the merge once the checks of the PR pass. Without it, nothing
+    leaves this machine.
 
 **Stop at the merge.** Integration → release is publishing, and it is the human's.
 
@@ -188,9 +189,13 @@ of a kind the rule did not foresee. The place where that new kind accumulates is
 > is visible on purpose.
 
 **When the human points out an error, it is by definition an error that escaped a gate.** The
-question is not "how did I err" — it is **"which check would have caught this on its own?"**. And
-**when the same root appears for the third time, the lesson is not a new row: it is fixing the old
+questions are why it happened, why nothing caught it, and **which check would have caught it on its
+own**. And **when the same root appears for the third time, the lesson is not a new row: it is fixing the old
 check**, which either is not being read at the right moment, or is not mechanical enough.
+
+**An improvement of the harness itself does not stay in the project.** A rule, a skill or a gate is a
+copy here, and an update overwrites it: the improvement becomes an issue in `zushw/harness`, named in
+the question of the final report.
 
 What does **not** go there: a product bug (it is a `DEFECT` rule), an open product decision (it is
 the pending-decisions file) and an uncorrected finding (it is state). Only **process errors** go

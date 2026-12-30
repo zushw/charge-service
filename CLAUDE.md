@@ -74,7 +74,7 @@ This machine: run one heavy build at a time; Docker is capped at 4 GB.
 | 4 · Audit | criteria and risks in writing + clean-context pass where it applies + disposition | skill `phase-4-audit` |
 | 4.5 · Docs close the Stage | interrogate the plan section by section, answer with a command | skill `docs-close-the-stage` |
 | 4.5 · Card in another repo | a contract that forces the consuming apps to change | skill `cross-service-impact` |
-| 5 · Report | the format, and the request for approval to push | skill `final-report` |
+| 5 · Report | the format, and the one question that asks approval to deliver | skill `final-report` |
 
 **The human asks for one `stage-runner` subagent for each Stage that meets the conditions of the
 `task-routing` skill**, without asking again each time. Some agent tools call a subagent only when

@@ -338,7 +338,7 @@ function filesUnder(roots, filter) {
 
 /**
  * The source files: what git knows PLUS what is on disk. The asymmetry (markdown from
- * disk, code from git) produced both a false green and a false red in the origin: a file
+ * disk, code from git) produced both a false green and a false red: a file
  * not yet `git add`-ed did not exist for half the check.
  */
 function sourceFiles(ext = ['.ts', '.js', '.mjs', '.tsx', '.py', '.go']) {
@@ -421,7 +421,7 @@ function businessRulesScoreboard() {
      * that happens to mention a scoreboard — a pointer to another file's, a comment in
      * the template explaining the convention — becomes the footer, and the recount is
      * read off the wrong line. A clean-context review of this harness caught the
-     * loosening; the origin anchored on a fixed phrase and this restores that.
+     * loosening; anchoring on a fixed phrase restores the strictness.
      *
      * `findLastIndex` because the footer belongs at the end of the file: if a document
      * both explains the convention and then carries its own footer, the one that counts
@@ -550,7 +550,7 @@ function testCaseExists() {
 function datedMarker() {
   /*
    * Whole words: a substring match reads a word as a status — `blocked` inside
-   * **unblocked** is the opposite of the marker. The origin's commit that claimed this fix
+   * **unblocked** is the opposite of the marker. A commit that once claimed this fix
    * changed only a comment, and the collision stayed; the boundaries are the fix.
    */
   const markers = /\[finding\]|\bnot fixed\b|\bunfixed\b|\bpending\b|\bblocked\b|\buntil Stage\b|\bnot yet\b/i;
@@ -607,7 +607,7 @@ function countInProse() {
   }
   /*
    * The floor: this sweep hangs on one regex, and an escape broken in it makes the sweep
-   * read nothing and print `ok` — which is how the origin found it needed one.
+   * read nothing and print `ok` — which is why it has one.
    */
   if (FLOOR.countsInProse > 0 && seen < FLOOR.countsInProse) {
     accuse('count-in-prose', 'docs/', 1, `only ${seen} count(s) in prose found, floor ${FLOOR.countsInProse} — a sweep that finds almost nothing passes green`);
@@ -1367,7 +1367,7 @@ function citedCommit() {
    * ⚠️ **Without `project.repository` this rule is DISARMED, and it says so.**
    *
    * The rule excuses a hash cited beside an explicit `github.com/<owner>/<repo>` that is
-   * **not this repository** — and the origin's comment names why the exclusion matters:
+   * **not this repository** — and the exclusion matters because
    * otherwise a line citing one of our own pull requests by full URL excuses a genuinely
    * dead hash sitting beside it.
    *

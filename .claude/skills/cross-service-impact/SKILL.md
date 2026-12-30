@@ -22,8 +22,8 @@ visible to the team. Detecting is your job; publishing is their decision.
 ## 0. Before starting
 
 **Read `docs/dev/lessons-learned.md`, the rows whose *Phase* column mentions "external contract" or
-"another repository".** They are the reason several of the rules below exist, and two of the
-origin's were the **same root**: asserting what another repository does without opening it.
+"another repository".** They are the reason several of the rules below exist, and two of
+the costliest lessons had the **same root**: asserting what another repository does without opening it.
 
 When done, §9 sends you back there.
 
@@ -167,7 +167,7 @@ gh issue create -R <org>/<repo> \
 - One card per destination repository. Web and mobile receive **derived** cards, not identical
   ones: same base, own sections.
 - If an existing card covers the subject, **comment on it** instead of opening another. **And "the
-  subject" is the BRANCH, not the technical topic.** The origin once opened two cards on the web
+  subject" is the BRANCH, not the technical topic.** In one case two cards were opened on a web
   from the same branch — one about throttling, one about visibility — because technically they were
   different subjects; for the receiver they were two threads about the same deploy from the same
   team. The right question is *"will the other team read this in the same week, about the same
@@ -228,7 +228,7 @@ It applies in both directions of the error: the card that **was not opened** and
 opened **describing what nobody verified**.
 
 A lesson is only learned when it has become **a mechanical check or an item on a named list** of
-this file — §8 is that list, and it is where the new row goes. Recording in the lessons file without
+this file — §8 is that list, and the new row reaches it as `docs-close-the-stage` §6 says. Recording in the lessons file without
 propagating to §8 is committing the same error again, with a different subject.
 
 ---

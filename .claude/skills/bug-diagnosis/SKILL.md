@@ -148,7 +148,7 @@ Each probe answers a named prediction from Phase 3. **Change one variable at a t
 end is a single search. What has no tag survives the cleanup.
 
 ⚠️ **Before undoing a probe with `git checkout --`, run `git status --porcelain <file>`.** Empty:
-it is safe. With `M`: copy out first and back afterwards. In the origin, `git checkout --` twice
+it is safe. With `M`: copy out first and back afterwards. It has happened that `git checkout --` twice
 erased the uncommitted fix the probe existed to prove, and the next red lied about the cause.
 
 **When the report is slowness**, logging is usually the wrong tool: measure first — a timing mark,
@@ -176,7 +176,7 @@ With the seam:
 4. Watch it pass.
 5. Rerun the Phase 1 loop against the **original** scenario, not the minimised one.
 
-⚠️ **The question the origin's cases escaped through:** ask what the assertion is pinning — a
+⚠️ **The question real defects escaped through:** ask what the assertion is pinning — a
 **value**, an **order**, or the **shape** in which something is declared. Order is only proven by
 recording the sequence of calls; shape is only proven by asserting the shape. And if destroying the
 production function does not turn the case red, what is being tested is the double.

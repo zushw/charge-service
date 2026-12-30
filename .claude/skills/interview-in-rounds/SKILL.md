@@ -69,7 +69,7 @@ what another repository does without opening it has turned correct code into an 
 
 ⚠️ **A fact from outside enters with checkable provenance** — a link, a standard's number, or a
 file and line here. And what was deduced from the source, rather than read in it, is marked as an
-inference in the same sentence. Two changes to the origin's contract came from a study that could
+inference in the same sentence. Two changes to an API contract once came from a study that could
 not be found the next day; requiring the reference would have stopped both.
 
 ---

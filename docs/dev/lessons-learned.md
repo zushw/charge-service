@@ -31,8 +31,17 @@ and not propagating is the same error with another subject: the record is not th
 
 **How to use:** at the start of a phase, read the rows whose *Phase* column is yours. At the end, if
 something escaped, add the row **before** the report. When the human points out an error, it is by
-definition one that escaped a gate, and the question to answer is not "how did I err" — it is
-**"which check would have caught this on its own?"**
+definition one that escaped a gate. Three questions, one column each:
+
+1. **Why did it happen?** The cause in the process, with what shows it — not "I forgot".
+2. **Why did nothing catch it?** The check that looked at this and passed, and what it really looks at.
+3. **Which check would have caught it on its own?** Tried on this case before it is written here.
+
+The stop gate asks for them when every task of a plan is done, and holds a row with an empty cell.
+
+**When the check belongs in `.claude/` or `tools/`**, this repository only holds a copy: an update
+overwrites it, and no other project receives it. The improvement goes to the harness as an issue, as
+`docs-close-the-stage` §6 says, and *Where it lives* carries its title.
 
 **What does NOT go here:** a product bug (it is a `DEFECT` rule), an open product decision (it is
 `90-pending-decisions.md`), a finding the Stage did not fix (it is the state board). Only **process
@@ -45,9 +54,9 @@ repository of the harness itself (`zushw/harness`), not in this one; they are wh
 
 ## The lessons
 
-| # | Date | Phase | What escaped | The check that was born | Where it lives |
-|---|---|---|---|---|---|
-| L1 | 2026-12-21 | plan | a change to `ApiKeyFilter` contradicted a `LIVE` rule that cites the file; the plan did not list it | `grep -rn <file name> docs/business-rules` for every production file in the plan, and each row found is named in it | skill `stage-plan`, the pre-flight |
+| # | Date | Phase | What escaped | Why it happened | Why nothing caught it | The check that was born | Where it lives |
+|---|---|---|---|---|---|---|---|
+| L1 | 2026-12-21 | plan | a change to `ApiKeyFilter` contradicted a `LIVE` rule that cites the file; the plan did not list it | the plan names the files it changes, and nothing asked which rules cite those files | the documentation gate checks that the cited file exists and how many commits it had since, not whether the sentence about it still holds. The review of Stage 1.9 read it | `grep -rn <file name> docs/business-rules` for every production file in the plan, and each row found is named in it | skill `stage-plan`, the pre-flight |
 
 <!-- Phases: understanding · questions · plan · execution · audit · documentation · external
      contract · report. One row per lesson; L1, L2, … in order of discovery. -->

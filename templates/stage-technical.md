@@ -19,6 +19,10 @@
 **Decisions closed after approval:** —
 **`[deviation]` / `[finding]` accumulated:** —
 **Waiting on the human:** —
+**What escaped:** —
+
+<!-- What escaped is written at the closing: the lessons of docs/dev/lessons-learned.md this Stage
+     added ("L7, L8"), or "nothing — <why>". The stop gate asks for it when every task is done. -->
 
 ## Problem
 

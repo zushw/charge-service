@@ -42,7 +42,7 @@ repeating it at every task is yours.
   release branch is never the agent's.
 - ⚠️ **A gate that counts COMMITS runs after the commit, not before — and not only at the merge.**
   It measures against `HEAD`, so a change still in the tree does not count, and the gate comes out
-  green on a number the very next commit invalidates. Twice in the origin, in two different shapes:
+  green on a number the very next commit invalidates. Seen twice, in two different shapes:
   the gate came out green with a merge sitting in the index and red in fifteen documents at the
   merge commit, with the same content; and a freshness debt was rewritten as 91 with the gate green
   on the tree, and CI failed with **92**, because the commit that closed the review had touched the
@@ -98,20 +98,26 @@ in a folder the build does not copy (`tools/` here), and say in `CLAUDE.md` whic
 ## Push and PR
 
 Fixed order, never anticipated: audit → documentation closes the stage → gates with evidence →
-report → **explicit approval from the human** → `git push` → **ask whether they want the PR** →
-and, only with their yes, **merge the PR into the integration branch**.
+report → **one question to the human** → with their yes, `git push`, the PR and, once its checks
+pass, **the merge into the integration branch**.
 
 - **"Done" is not permission.** Neither is the approved plan, nor the approval of a previous stage.
   The push is the first irreversible step: from there on someone else can build on the work.
-- The PR is a **second** question, literal, asked after the push. First time,
-  `git push -u origin <branch>`, and in the **same turn** the versioned state says the branch went up.
+- **The question names the three steps, and one yes covers them, for this Stage only.** An issue for
+  the harness (skill `docs-close-the-stage` §6) is a fourth step, when the question names it. A narrower
+  answer ("only push") is followed as given. A red check, a conflict or a commit made after the yes
+  that is not a merge of the integration branch → stop and ask again. First time,
+  `git push -u origin <branch>`.
 - **Merging the PR into the integration branch is the agent's only after a yes**, because joining
-  the integration base is not done on one's own. **Into the release branch it never is**: there,
+  the integration base is not done on one's own. Wait with `gh pr checks <n> --watch`; a repository
+  with no checks merges on the gates of the report. **Into the release branch it never is**: there,
   merging is deploying. The guard learned the difference by asking GitHub for the target
   (`gh pr view <n> --json baseRefName`) and **denying everything not provably the integration
   branch** — no PR number in the command, `--admin`, a failing lookup, or no network all deny.
   ⚠️ So `gh pr merge` **always carries the number**: without it the command merges the PR of the
   current branch, which the guard has no way to check before answering.
+- **The state board speaks of Stages, as they will read once merged**, and is written at the
+  documentation closing. Push, PR and merge are asked of GitHub (`gh pr list`), never committed.
 - `--force` on a branch already pushed is the human's decision, always.
 - `.env`, service-account keys and real credentials never enter a commit — not in a doc, not in a
   fixture. A secret that reached git is **rotated**, not deleted: the old commit keeps it.

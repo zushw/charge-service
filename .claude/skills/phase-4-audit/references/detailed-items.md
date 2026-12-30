@@ -1,6 +1,6 @@
 # Detailed items — the sweeps that stopped being judgement
 
-Each block here exists because the same root appeared **three or more times** in the origin and the
+Each block here exists because the same root appeared **three or more times** in real work and the
 check was hardened: it stopped being *"check carefully"* and became a sweep with an enumerable
 answer. Open a block **only** when the corresponding checklist item flags something, or when the
 change falls into the named trigger.
@@ -20,9 +20,9 @@ mechanics live in the stack pack's addendum, when one is installed.
 A rare event in isolation tends to fall on the right side of a threshold by chance, and the case
 passes without proving anything. What breaks is the **sequence**.
 
-> The origin's case: a guard against an implausible jump kept the anchor in place and let the
-> instant advance, so the implied speed of the next reading came out inflated by however many
-> readings had been skipped. With **one** refusal the number stayed under the threshold and the case
+> A real case: a guard against an implausible jump kept the anchor value in place and let the
+> timestamp advance, so the implied rate of the next sample came out inflated by however many
+> samples had been skipped. With **one** refusal the number stayed under the threshold and the case
 > was green. With **three**, it went over, the honest reading was refused too, and the record
 > stopped counting for ever without closing.
 
@@ -43,7 +43,7 @@ A case that asserts *"the controller called the repository with the session's te
 **controller**. If the repository between them is a double, the real query is not under test, and
 deleting its scope turns nothing red.
 
-> The origin's case: three read queries of a new ledger had every case passing through the
+> A real case: three read queries of a new ledger had every case passing through the
 > controller, where the repository is a hand-written double. **Deleting the tenant from the filter
 > builder left the whole suite green** — and it is the central rule of the system. A clean-context
 > finding, not one of the 20 items.
@@ -68,7 +68,7 @@ Not "check": **open**, find the line that decides, and either quote it or name t
 the line cannot be found, the claim does not enter.** It applies to docblocks, API documentation,
 business rules and architecture notes.
 
-> The origin's case: four files asserted that a null scope was read as the **narrowest** view, and
+> A real case: four files asserted that a null scope was read as the **narrowest** view, and
 > the only consumer of that null resolved it to the **widest**. The sentence became a design
 > justification, went into the API docs and the notes, and the test that seemed to cover it only
 > looked at the end that was right.
@@ -95,7 +95,7 @@ that runs FIRST.** The order is read in the code, never in the intention of whoe
 > nothing; **everything else needs the line**, and without it the browser hides it from JavaScript
 > with no error and no warning.
 
-⚠️ **The corollary about the test, which fooled the origin for five days:** an assertion on the
+⚠️ **The corollary about the test, which once went unseen for five days:** an assertion on the
 response headers of an HTTP test client proves the **SENDING**, never the **READING** — a test
 client is not a browser and does not apply CORS. When the contract is with a browser, the case sends
 `Origin` and asserts `access-control-expose-headers`. And a **native app does not pass through
@@ -107,7 +107,7 @@ Walk the input's path **down to the database** and ask what each layer below ass
 validator sanitises **by accident**, and the query beneath it is free to be careless without anyone
 noticing — until the day it leaves.
 
-> The origin's case: removing an e-mail-format validator turned the identifier into a `LIKE`
+> A real case: removing an e-mail-format validator turned the identifier into a `LIKE`
 > pattern, and a partial prefix started finding someone else's account and sending the reset code to
 > it. **The 20 items did not catch it; the clean-context pass did.**
 
@@ -121,7 +121,7 @@ but an effect that can **REFUSE** goes **before** it. The question is mechanical
 > *"If this external call threw right now, what would already have been written, and is that state
 > worse than having done nothing?"*
 
-> The origin's case: a request to change an e-mail wrote the pending address and only then asked a
+> A real case: a request to change an e-mail wrote the pending address and only then asked a
 > vault for a code — a vault that refuses when its store is down — leaving the row pointing at an
 > address with no code **and** destroying the change already in flight, whose challenge was keyed by
 > the pending address.
@@ -217,7 +217,7 @@ Each sign reads *what it is* → *what to do*:
 
 It applies to docs, code comments and the evidence column of a business rule.
 
-> The origin's case: three documents said that the case which **names** the code vault's scopes
+> A real case: three documents said that the case which **names** the code vault's scopes
 > would go red when a scope was added — and it stayed **green**, because the list was built from the
 > named constants and nothing required it to be the **complete** set.
 
@@ -240,7 +240,7 @@ A mutation only proves the pattern it used. So **one mutation per declared patte
 the question that generates the list: *"in how many ways can this thing be done in this
 repository?"* — direct call, repository wrapper, bulk or upsert helpers, raw SQL, `new Model()`.
 
-> The origin's case: proving that the account-creation ratchet bit by injecting a direct model call
+> A real case: proving that the account-creation ratchet bit by injecting a direct model call
 > proved nothing about the repository wrapper one layer down, which is exported from the module and
 > left the ratchet green. Answering the question surfaced **three** doors that no list had.
 

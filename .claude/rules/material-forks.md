@@ -63,7 +63,7 @@ pattern, say so out loud.
 
 ⚠️ **"With the source cited" means CHECKABLE:** a link, a DOI, an `arXiv` id, an RFC number, or a
 file and line in this repository. **Without it the claim does not enter** — not weakened, not with
-"according to the documentation". Two changes to the origin's contract came from a "study of 2,500
+"according to the documentation". Two changes to an API contract once came from a "study of 2,500
 repositories" that could not be found the next day, and the study that actually measured that
 found **no** effect. Requiring the reference would have stopped the sentence.
 

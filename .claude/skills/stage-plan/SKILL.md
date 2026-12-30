@@ -100,7 +100,9 @@ to bring it down first, and the answers go in the table `## The proposal, attack
    a wide margin** leaves here: it is neither measured nor put in the table, and gets one line saying
    why. Measuring is for what the reckoning does not settle.
 2. **What breaks if this part is taken out?** Asked of each part of the solution — each field, step,
-   component. A part with no answer leaves. Then **write one real record out, with its values, and look
+   component. A part with no answer leaves. Asked first of the **work that is too much**: who gives it
+   to the part that suffers, and what share of it is needed? That comes before any option that makes
+   the part do it less often or faster. Then **write one real record out, with its values, and look
    for the same data twice**: in `country BR, order BR-1042`, taking either out breaks something, and
    `BR` is still there twice. Each part keeps only what the others do not say.
 3. **What argues against it?** A number that falls along the run, a cause that is only likely, test
@@ -158,7 +160,9 @@ the Stage. The subagent follows this section too; what it has to ask, it returns
    the testing rule carries, which is also where the cases in which the order is impossible live.
    Falling into one of them, **say which**, in one sentence, in the task itself: an absence of red
    without that sentence is a task not closed.
-4. **Run the task's gates.** A minor failure (import, type, formatting) → fix and continue.
+4. **Run the task's gates**, and before saying that a run passed, read its output for the number that
+   could be terrible with the check still green: the slowest answer, not only what was lost. A minor
+   failure (import, type, formatting) → fix and continue.
    **A design failure** (the test reveals the plan is wrong) → **STOP** and report with evidence.
 5. **Show the diff before committing**, and commit the task; the `stage-runner` commits without
    showing, and the Stage is shown before the push. Rule in

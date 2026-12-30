@@ -244,8 +244,8 @@ pass(hasTheFour, 'the question hook injects the four rules');
  * the second case would measure the cache instead of the match. And the state is
  * cleaned first — a test inheriting state from a previous run measures the previous run.
  *
- * The cases are written against the two scoped rules the harness ships: writing for
- * agents (`.claude/**`, `CLAUDE.md`) and testing (`**\/*.spec.*`, `**\/*.test.*`, …).
+ * A project adjusts the `paths:` of its rules to its own files, so the cases bring two rules of
+ * their own, in a scratch repository. One more runs here, on the entry file every project has.
  */
 const tmp = os.tmpdir();
 for (const f of fs.readdirSync(tmp)) {
@@ -260,11 +260,19 @@ const ruleCases = [
   ['nothing', 'node tools/docs-check.mjs', 'a gate command on a path no scoped rule covers'],
 ];
 
+const R = fs.mkdtempSync(path.join(tmp, 'hooks-rules-'));
+execFileSync('git', ['init', '-q', R]);
+fs.mkdirSync(path.join(R, '.claude/rules'), { recursive: true });
+fs.writeFileSync(path.join(R, '.claude/rules/testing.md'), '---\npaths:\n  - "**/*.spec.*"\n  - "**/tests/**"\n---\n\n# Tests\n');
+fs.writeFileSync(path.join(R, '.claude/rules/writing.md'), '---\npaths:\n  - ".claude/**"\n  - "CLAUDE.md"\n---\n\n# Writing\n');
+const RULE_HOOK = path.join(ROOT, 'tools/hook-rule-by-path.mjs');
+
 let i = 0;
 for (const [expected, cmd, why] of ruleCases) {
   let out = '';
   try {
-    out = execFileSync('node', ['tools/hook-rule-by-path.mjs'], {
+    out = execFileSync('node', [RULE_HOOK], {
+      cwd: R,
       input: JSON.stringify({ session_id: `hooktest-${process.pid}-` + i++, tool_name: 'Bash', tool_input: { command: cmd } }),
       encoding: 'utf8',
     });
@@ -282,13 +290,19 @@ const dedupInput = JSON.stringify({
 });
 const runDedup = () => {
   try {
-    return execFileSync('node', ['tools/hook-rule-by-path.mjs'], { input: dedupInput, encoding: 'utf8' });
+    return execFileSync('node', [RULE_HOOK], { cwd: R, input: dedupInput, encoding: 'utf8' });
   } catch (e) {
     return e.stdout ?? '';
   }
 };
 const once = runDedup().includes('additionalContext') && !runDedup().includes('additionalContext');
 pass(once, 'the same rule is not injected twice in the same session');
+fs.rmSync(R, { recursive: true, force: true });
+const here = spawnSync('node', [RULE_HOOK], {
+  input: JSON.stringify({ session_id: `hooktest-${process.pid}-here`, tool_name: 'Bash', tool_input: { command: 'cat CLAUDE.md' } }),
+  encoding: 'utf8',
+}).stdout;
+pass(here.includes('additionalContext'), "[injects] this repository's own rule for the entry file");
 
 /**
  * The verification hooks — the guard on test files, the guard on new dependencies, the after-edit
@@ -442,6 +456,45 @@ pass(once, 'the same rule is not injected twice in the same session');
     pass(!planned('pending', '## The proposal, attacked\n\nNo choice: the contract fixes the format.\n'), '[silent] a plan that says why there was nothing to choose');
     pass(/has no table under/.test(planned('pending', '## The proposal, attacked\n\nNo choice:\n')), '[block] "No choice" with no reason');
     pass(/1 unchecked item/.test(planned('done', '')), '[block] once a task moves, the open criteria are asked about again');
+
+    // — a plan whose tasks are all done is asked what got past its checks
+    const finished = (answer, status = 'done') => {
+      write('docs/stages/s1.md', `## State\n\n| # | Task | Status | Commit |\n|---|---|---|---|\n| 1 | first | done | — |\n| 2 | second | ${status} | — |\n\n${answer}\n\n## Acceptance criteria\n\n- [x] it holds\n`);
+      return stop().json?.reason || '';
+    };
+    const commit = (subject) => {
+      g('add', '-A');
+      g('-c', 'commit.gpgsign=false', 'commit', '-qm', subject);
+    };
+    const lessons = (...rows) => write('docs/dev/lessons-learned.md', ['| # | Date | What escaped | Why it happened | Why nothing caught it |', '|---|---|---|---|---|', ...rows].join('\n') + '\n');
+    pass(!finished(''), '[silent] a finished plan in a project with no lessons file');
+    lessons('| L1 | 2026-01-01 | a stale line | the code moved | only dates are compared |', '| L2 | 2026-01-01 | a limit ignored | the name was old | |');
+    write('src/c.ts', 'export const c = 1;\n');
+    commit('fix: c is one');
+    write('docs/other.md', 'x\n');
+    commit('docs: a page that corrects nothing');
+    write('docs/dev/state.md', 'pushed\n');
+    commit('docs: the board says it is pushed');
+    const asked = finished('');
+    pass(/does not say what escaped/.test(asked), '[block] a finished plan that does not say what escaped', asked.slice(0, 200));
+    pass(/fix: c is one/.test(asked) && /the board says it is pushed/.test(asked) && !/corrects nothing/.test(asked), '[block] it is shown the fixes and the commits that touched only the board', asked.slice(0, 600));
+    pass(/does not say what escaped/.test(finished('**What escaped:** —')), '[block] the answer left as the template has it');
+    pass(/does not say what escaped/.test(finished('**What escaped:** nothing')), '[block] "nothing" with no reason');
+    pass(!/escaped/.test(finished('**What escaped:** —', 'in progress')), '[silent] a plan with a task still in progress is not asked yet');
+    pass(/names L9/.test(finished('**What escaped:** L1, L9')), '[block] a lesson that has no row');
+    pass(/names L2/.test(finished('**What escaped:** L2')), '[block] a lesson with an empty cell');
+    pass(!finished('**What escaped:** nothing — the one fix is of a defect its own test showed'), '[silent] nothing escaped, with the reason');
+    pass(!finished('**What escaped:** L1'), '[silent] a lesson with every cell filled');
+    commit('docs: the Stage is closed');
+    write('src/c.ts', 'export const c = 2;\n');
+    commit('fix: c is two');
+    g('update-ref', 'refs/remotes/origin/develop', 'HEAD');
+    pass(!/finished before/.test(stop().json?.reason || ''), '[silent] a fix that is already on the integration branch');
+    g('update-ref', '-d', 'refs/remotes/origin/develop');
+    write('docs/other.md', 'y\n');
+    const late = stop().json?.reason || '';
+    pass(/finished before these corrections/.test(late) && /c is two/.test(late) && !/c is one/.test(late), '[block] a fix committed after the plan was closed asks again, and names only that fix', late.slice(0, 600));
+    pass(!/finished before/.test(finished('**What escaped:** L1 (and the fix of c, which L1 covers)')), '[silent] the plan brought up to date after that fix');
   } finally {
     fs.rmSync(D, { recursive: true, force: true });
     for (const f of fs.readdirSync(os.tmpdir())) if (f.startsWith(`claude-verify-${session}`)) fs.rmSync(path.join(os.tmpdir(), f), { force: true });
